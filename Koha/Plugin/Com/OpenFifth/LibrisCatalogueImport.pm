@@ -50,14 +50,14 @@ use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Export
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::ProfileSummary qw( summarise_profile describe_matcher );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::I18N qw( translator N__ );
 
-our $VERSION         = '0.3.6';
+our $VERSION         = '0.4.0';
 
 our $metadata = {
     name            => 'Libris Catalogue Import',
     namespace       => 'libris_catalogue_import',
     author          => 'Open Fifth',
     date_authored   => '2026-10-13',
-    date_updated    => '2026-11-11',
+    date_updated    => '2026-12-03',
     minimum_version => '25.11.00',
     maximum_version => '26.05.00',
     version         => $VERSION,
