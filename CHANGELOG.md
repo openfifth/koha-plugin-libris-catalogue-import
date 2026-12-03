@@ -12,6 +12,11 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ## [Unreleased]
 
+### Added
+
+- The configuration page, tool page and background job detail are now translatable, with a Swedish translation (`locale/sv.json`), shown when the staff user's language is Swedish. Run-log messages and cron/worker output stay in English.
+- `README.sv.md`, a Swedish translation of the README.
+
 ## [0.3.6] - 2026-11-11
 
 ## [0.3.5] - 2026-11-11

@@ -18,13 +18,13 @@
 [% WRAPPER 'sub-header.inc' %]
     [% WRAPPER breadcrumbs %]
         [% WRAPPER breadcrumb_item %]
-            <a href="/cgi-bin/koha/plugins/plugins-home.pl">Plugins</a>
+            <a href="/cgi-bin/koha/plugins/plugins-home.pl">[% lt('Plugins') | html %]</a>
         [% END %]
         [% WRAPPER breadcrumb_item %]
-            <a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=tool">Libris Catalogue Import</a>
+            <a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=tool">[% lt('Libris Catalogue Import') | html %]</a>
         [% END %]
         [% WRAPPER breadcrumb_item bc_active = 1 %]
-            <span>Configuration</span>
+            <span>[% lt('Configuration') | html %]</span>
         [% END %]
     [% END #/ WRAPPER breadcrumbs %]
 [% END #/ WRAPPER sub-header.inc %]
@@ -33,10 +33,10 @@
     <div class="row">
         <div class="col-md-10 order-md-2 order-sm-1">
             <main>
-                <h1>Libris Catalogue Import configuration</h1>
+                <h1>[% lt('Libris Catalogue Import configuration') | html %]</h1>
 
                 [% IF success_message %]<div class="alert alert-success">[% success_message | html %]</div>[% END %]
-                [% IF error_message %]<div class="alert alert-danger"><strong>Error:</strong> [% error_message | html %]</div>[% END %]
+                [% IF error_message %]<div class="alert alert-danger"><strong>[% lt('Error:') | html %]</strong> [% error_message | html %]</div>[% END %]
 
                 <form method="post" id="configure_form">
                     [% INCLUDE 'csrf-token.inc' %]
@@ -45,77 +45,77 @@
                     <input type="hidden" name="save" value="1"/>
 
                     <fieldset class="rows">
-                        <legend>Libris connection</legend>
+                        <legend>[% lt('Libris connection') | html %]</legend>
                         <ol>
                             <li>
-                                <label for="base_url">API address: </label>
+                                <label for="base_url">[% lt('API address:') | html %] </label>
                                 <input type="text" id="base_url" name="base_url" size="50" value="[% settings.base_url | html %]"/>
-                                <div class="hint">Pre-filled with the production Libris address. Only change this if Libris moves the API.</div>
+                                <div class="hint">[% lt('Pre-filled with the production Libris address. Only change this if Libris moves the API.') | html %]</div>
                             </li>
                             <li>
-                                <label for="user_agent">User-Agent: </label>
+                                <label for="user_agent">[% lt('User-Agent:') | html %] </label>
                                 <input type="text" id="user_agent" name="user_agent" size="60" value="[% settings.user_agent | html %]"/>
-                                <div class="hint">Libris asks API users to identify themselves. Include a contact address.</div>
+                                <div class="hint">[% lt('Libris asks API users to identify themselves. Include a contact address.') | html %]</div>
                             </li>
                             <li>
-                                <label for="export_profile">Libris export profile: </label>
+                                <label for="export_profile">[% lt('Libris export profile:') | html %] </label>
                                 <textarea id="export_profile" name="export_profile" rows="14" cols="60">[% settings.export_profile | html %]</textarea>
-                                <div class="hint">Libris exports records to you according to this profile, and it is sent to Libris as-is. <strong>You must replace <code>CHANGEME</code> on the <code>locations=</code> line with your sigel(s)</strong>; it tells Libris whose records to send. Use <code>format=MARCXML</code> or <code>format=ISO2709</code>. See the <a href="https://libris.kb.se/api/docs/en/reference/marc21/" target="_blank" rel="noreferrer">Libris MARC21 export documentation</a>.</div>
+                                <div class="hint">[% lt('Libris exports records to you according to this profile, and it is sent to Libris as-is. <strong>You must replace <code>CHANGEME</code> on the <code>locations=</code> line with your sigel(s)</strong>; it tells Libris whose records to send. Use <code>format=MARCXML</code> or <code>format=ISO2709</code>. See the <a href="https://libris.kb.se/api/docs/en/reference/marc21/" target="_blank" rel="noreferrer">Libris MARC21 export documentation</a>.') | $raw %]</div>
                             </li>
                         </ol>
                     </fieldset>
 
                     <fieldset class="rows">
-                        <legend>Deleted records</legend>
+                        <legend>[% lt('Deleted records') | html %]</legend>
                         <ol>
                             <li>
-                                <label for="deleted_mode">When Libris reports a record deleted: </label>
+                                <label for="deleted_mode">[% lt('When Libris reports a record deleted:') | html %] </label>
                                 <select id="deleted_mode" name="deleted_mode">
-                                    <option value="ignore" [% IF settings.deleted_mode == 'ignore' %]selected="selected"[% END %]>Ignore</option>
-                                    <option value="log" [% IF settings.deleted_mode == 'log' %]selected="selected"[% END %]>Log it, change nothing in Koha</option>
-                                    <option value="delete" [% IF settings.deleted_mode == 'delete' %]selected="selected"[% END %]>Delete the Koha record if it has no items</option>
+                                    <option value="ignore" [% IF settings.deleted_mode == 'ignore' %]selected="selected"[% END %]>[% lt('Ignore') | html %]</option>
+                                    <option value="log" [% IF settings.deleted_mode == 'log' %]selected="selected"[% END %]>[% lt('Log it, change nothing in Koha') | html %]</option>
+                                    <option value="delete" [% IF settings.deleted_mode == 'delete' %]selected="selected"[% END %]>[% lt('Delete the Koha record if it has no items') | html %]</option>
                                 </select>
-                                <div class="hint">Records are matched on the Libris ID in field 001. Records with items are never deleted.</div>
+                                <div class="hint">[% lt('Records are matched on the Libris ID in field 001. Records with items are never deleted.') | html %]</div>
                             </li>
                             <li>
-                                <label for="virtual_delete">Treat as deleted when your sigels lose their holdings: </label>
+                                <label for="virtual_delete">[% lt('Treat as deleted when your sigels lose their holdings:') | html %] </label>
                                 <input type="checkbox" id="virtual_delete" name="virtual_delete" value="1" [% IF settings.virtual_delete %]checked="checked"[% END %]/>
                             </li>
                         </ol>
                     </fieldset>
 
                     <fieldset class="rows">
-                        <legend>Importing into Koha</legend>
+                        <legend>[% lt('Importing into Koha') | html %]</legend>
                         <ol>
                             <li>
-                                <label for="import_profile_id" class="required">Import profile: </label>
+                                <label for="import_profile_id" class="required">[% lt('Import profile:') | html %] </label>
                                 <select id="import_profile_id" name="import_profile_id" required="required">
-                                    <option value="">-- Choose --</option>
+                                    <option value="">[% lt('-- Choose --') | html %]</option>
                                     [% FOREACH p IN available_profiles %]
                                         <option value="[% p.id | html %]" [% IF settings.import_profile_id == p.id %]selected="selected"[% END %]>[% p.name | html %]</option>
                                     [% END %]
                                 </select>
-                                <div class="hint">Supplies the record matching rule, overlay and no-match actions, item action and MARC modification template. Koha has no page for managing profiles yet: create one by choosing your options on Tools &rsaquo; Stage MARC records for import and using <em>Save profile</em> (the same form has <em>Remove profile</em>).</div>
-                            <div id="profile_details" class="mt-2" data-profiles="[% profile_details | html %]" style="display:none"></div>
+                                <div class="hint">[% lt('Supplies the record matching rule, overlay and no-match actions, item action and MARC modification template. Koha has no page for managing profiles yet: create one by choosing your options on Tools &rsaquo; Stage MARC records for import and using <em>Save profile</em> (the same form has <em>Remove profile</em>).') | $raw %]</div>
+                            <div id="profile_details" class="mt-2" data-profiles="[% profile_details | html %]" data-labels="[% js_labels | html %]" style="display:none"></div>
                             </li>
                             <li>
-                                <label for="auto_commit">Commit automatically: </label>
+                                <label for="auto_commit">[% lt('Commit automatically:') | html %] </label>
                                 <input type="checkbox" id="auto_commit" name="auto_commit" value="1" [% IF settings.auto_commit %]checked="checked"[% END %]/>
-                                <div class="hint">Unticked, each night's batch is staged for a cataloguer to review and import.</div>
+                                <div class="hint">[% lt('Unticked, each night\'s batch is staged for a cataloguer to review and import.') | html %]</div>
                             </li>
                             <li>
-                                <label for="framework">Framework for new records: </label>
+                                <label for="framework">[% lt('Framework for new records:') | html %] </label>
                                 <select id="framework" name="framework">
-                                    <option value="">Default</option>
+                                    <option value="">[% lt('Default') | html %]</option>
                                     [% FOREACH f IN frameworks %]
                                         <option value="[% f.frameworkcode | html %]" [% IF settings.framework == f.frameworkcode %]selected="selected"[% END %]>[% f.frameworktext | html %]</option>
                                     [% END %]
                                 </select>
                             </li>
                             <li>
-                                <label for="overlay_framework">Framework for overlaid records: </label>
+                                <label for="overlay_framework">[% lt('Framework for overlaid records:') | html %] </label>
                                 <select id="overlay_framework" name="overlay_framework">
-                                    <option value="_USE_ORIG_" [% IF !settings.overlay_framework || settings.overlay_framework == "_USE_ORIG_" %]selected="selected"[% END %]>Keep the record's existing framework</option>
+                                    <option value="_USE_ORIG_" [% IF !settings.overlay_framework || settings.overlay_framework == "_USE_ORIG_" %]selected="selected"[% END %]>[% lt('Keep the record\'s existing framework') | html %]</option>
                                     [% FOREACH f IN frameworks %]
                                         <option value="[% f.frameworkcode | html %]" [% IF settings.overlay_framework == f.frameworkcode %]selected="selected"[% END %]>[% f.frameworktext | html %]</option>
                                     [% END %]
@@ -125,8 +125,8 @@
                     </fieldset>
 
                     <fieldset class="action">
-                        <input type="submit" class="btn btn-primary" value="Save configuration"/>
-                        <a class="cancel" href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=tool">Cancel</a>
+                        <input type="submit" class="btn btn-primary" value="[% lt('Save configuration') | html %]"/>
+                        <a class="cancel" href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=tool">[% lt('Cancel') | html %]</a>
                     </fieldset>
                 </form>
             </main>
@@ -146,6 +146,16 @@
 
         let profiles = {};
         try { profiles = JSON.parse(container.dataset.profiles || '{}'); } catch (e) {}
+
+        // Translations arrive keyed by the English text; {name} placeholders
+        // are filled from vars. Anything missing falls back to English.
+        let labels = {};
+        try { labels = JSON.parse(container.dataset.labels || '{}'); } catch (e) {}
+        function _(msgid, vars) {
+            return (labels[msgid] || msgid).replace(/\{(\w+)\}/g, function (m, k) {
+                return vars && k in vars ? vars[k] : m;
+            });
+        }
 
         function el(tag, text, cls) {
             const e = document.createElement(tag);
@@ -179,17 +189,17 @@
         function matcherBody(m) {
             const wrap = el('div');
             if (m.description) wrap.appendChild(el('p', m.description));
-            wrap.appendChild(el('p', 'Match threshold: ' + m.threshold));
+            wrap.appendChild(el('p', _('Match threshold: {threshold}', { threshold: m.threshold })));
             if (m.matchpoints.length) {
-                wrap.appendChild(el('h4', 'Match points'));
+                wrap.appendChild(el('h4', _('Match points')));
                 wrap.appendChild(list(m.matchpoints.map(function (p) {
-                    return 'Search ' + p.index + ' using ' + p.source + ' (score ' + p.score + ')';
+                    return _('Search {index} using {source} (score {score})', { index: p.index, source: p.source, score: p.score });
                 })));
             }
             if (m.matchchecks.length) {
-                wrap.appendChild(el('h4', 'Required checks'));
+                wrap.appendChild(el('h4', _('Required checks')));
                 wrap.appendChild(list(m.matchchecks.map(function (c) {
-                    return 'Incoming ' + c.source + ' must equal existing ' + c.target;
+                    return _('Incoming {source} must equal existing {target}', { source: c.source, target: c.target });
                 })));
             }
             return wrap;
@@ -201,22 +211,22 @@
             if (!p) { container.style.display = 'none'; return; }
 
             const table = el('table', null, 'table table-condensed table-bordered');
-            row(table, 'Comments', p.comments);
-            row(table, 'Record type', p.record_type);
-            row(table, 'Character encoding', p.encoding);
-            row(table, 'Format', p.format);
-            row(table, 'Parse items', p.parse_items ? 'Yes' : 'No');
-            row(table, 'Record matching rule', p.matcher
-                ? section(p.matcher.code, matcherBody(p.matcher)) : 'None');
-            row(table, 'Action if matching record found', p.overlay_action);
-            row(table, 'Action if no match is found', p.nomatch_action);
-            row(table, 'How to process items', p.item_action);
-            row(table, 'MARC modification template', p.template
-                ? section(p.template.name + ' (' + p.template.actions.length + ' actions)',
-                    p.template.actions.length ? list(p.template.actions) : el('p', 'No actions'))
-                : 'None');
+            row(table, _('Comments'), p.comments);
+            row(table, _('Record type'), p.record_type);
+            row(table, _('Character encoding'), p.encoding);
+            row(table, _('Format'), p.format);
+            row(table, _('Parse items'), p.parse_items ? _('Yes') : _('No'));
+            row(table, _('Record matching rule'), p.matcher
+                ? section(p.matcher.code, matcherBody(p.matcher)) : _('None'));
+            row(table, _('Action if matching record found'), p.overlay_action);
+            row(table, _('Action if no match is found'), p.nomatch_action);
+            row(table, _('How to process items'), p.item_action);
+            row(table, _('MARC modification template'), p.template
+                ? section(_('{name} ({count} actions)', { name: p.template.name, count: p.template.actions.length }),
+                    p.template.actions.length ? list(p.template.actions) : el('p', _('No actions')))
+                : _('None'));
 
-            container.appendChild(el('h3', 'Selected profile: ' + p.name));
+            container.appendChild(el('h3', _('Selected profile: {name}', { name: p.name })));
             container.appendChild(table);
             container.style.display = '';
         }

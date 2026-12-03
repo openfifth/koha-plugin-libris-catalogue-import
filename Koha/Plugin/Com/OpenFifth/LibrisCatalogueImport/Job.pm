@@ -21,6 +21,11 @@ use Modern::Perl;
 
 use base 'Koha::BackgroundJob';
 
+use C4::Languages;
+use CGI;
+
+use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::I18N qw( translator );
+
 =head1 NAME
 
 Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Job - background job that runs a Libris export
@@ -83,10 +88,16 @@ sub process {
 
 =head2 additional_report
 
-Nothing beyond the generic job view; the plugin's tool page has the run log.
+Koha merges this into the job detail page's template variables. It carries
+the plugin's translator as C<lt>, in the language of the staff user viewing
+the page, for the labels in C<inc/background_jobs/>. The run log itself is on
+the plugin's tool page.
 
 =cut
 
-sub additional_report { return {} }
+sub additional_report {
+    my ($self) = @_;
+    return { lt => translator( C4::Languages::getlanguage( CGI->new ) ) };
+}
 
 1;

@@ -32,6 +32,7 @@ use LWP::UserAgent;
 # Koha modules
 use C4::Biblio qw( DelBiblio );
 use C4::Context;
+use C4::Languages;
 use C4::ImportBatch
     qw( RecordsFromISO2709File RecordsFromMARCXMLFile BatchStageMarcRecords BatchCommitRecords SetImportBatchMatcher SetImportBatchOverlayAction SetImportBatchNoMatchAction SetImportBatchItemAction BatchFindDuplicates );
 use C4::Matcher;
@@ -47,6 +48,7 @@ use Koha::Logger;
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Export
     qw( profile_format build_uri split_payload iso8601_utc clamp_from default_url default_profile error_detail has_records );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::ProfileSummary qw( summarise_profile describe_matcher );
+use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::I18N qw( translator N__ );
 
 our $VERSION         = '0.3.6';
 
@@ -116,21 +118,24 @@ sub configure {
     my ( $self, $args ) = @_;
     my $cgi      = $self->{cgi};
     my $template = $self->get_template( { file => 'configure.tt' } );
+    my $t        = $self->_translator;
 
     if ( $cgi->param('save') ) {
-        my $result = $self->_validate_settings( $self->_settings_from_cgi );
+        my $result = $self->_validate_settings( $self->_settings_from_cgi, $t );
         if ( $result->{error} ) {
             $template->param( error_message => $result->{error} );
         } else {
             $self->store_data( $result->{settings} );
-            $template->param( success_message => 'Configuration saved successfully.' );
+            $template->param( success_message => $t->('Configuration saved successfully.') );
         }
     }
 
     $template->param(
+        lt                 => $t,
+        js_labels          => JSON->new->canonical->encode( { map { $_ => $t->($_) } _js_strings() } ),
         settings           => $self->_settings,
         available_profiles => Koha::ImportBatchProfiles->search(),
-        profile_details    => JSON->new->canonical->encode( $self->_profile_details ),  # characters, not bytes: TT encodes on output
+        profile_details    => JSON->new->canonical->encode( $self->_profile_details($t) ),  # characters, not bytes: TT encodes on output
         frameworks         => Koha::BiblioFrameworks->search( {}, { order_by => ['frameworktext'] } ),
         last_until         => $self->retrieve_data('last_until'),
     );
@@ -142,7 +147,7 @@ sub configure {
 # keyed by profile id: its own options plus the contents of its record
 # matching rule and MARC modification template.
 sub _profile_details {
-    my ($self) = @_;
+    my ( $self, $t ) = @_;
 
     my %template_names = map { $_->{template_id} => $_->{name} } GetModificationTemplates();
 
@@ -152,7 +157,7 @@ sub _profile_details {
         my $matcher;
         if ( my $matcher_id = $profile->matcher_id ) {
             if ( my $m = C4::Matcher->fetch($matcher_id) ) {
-                $matcher = describe_matcher( $m->dump, $m->threshold );
+                $matcher = describe_matcher( $m->dump, $m->threshold, $t );
             }
         }
 
@@ -169,6 +174,7 @@ sub _profile_details {
                 profile  => $profile->unblessed,
                 matcher  => $matcher,
                 template => $template,
+                t        => $t,
             }
         );
     }
@@ -180,10 +186,11 @@ sub tool {
     my ( $self, $args ) = @_;
     my $cgi      = $self->{cgi};
     my $template = $self->get_template( { file => 'tool.tt' } );
+    my $t        = $self->_translator;
 
     if ( $cgi->param('run_now') ) {
         if ( $self->_is_configured ) {
-            $template->param( enqueue_result => $self->enqueue_run );
+            $template->param( enqueue_result => $self->enqueue_run( t => $t ) );
         }
     }
 
@@ -194,6 +201,7 @@ sub tool {
     );
 
     $template->param(
+        lt         => $t,
         runs       => $runs,
         last_until => $self->retrieve_data('last_until'),
         configured => $self->_is_configured ? 1 : 0,
@@ -272,12 +280,13 @@ clicks cannot both queue a run.
 
 sub enqueue_run {
     my ( $self, %args ) = @_;
+    my $t = $args{t} // translator();
 
     require Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Job;
 
     my $lock = $self->_lock_name('enqueue');
     my ($got) = C4::Context->dbh->selectrow_array( 'SELECT GET_LOCK(?, 10)', undef, $lock );
-    return { error => 'Could not take the enqueue lock, please try again.' } unless $got;
+    return { error => $t->('Could not take the enqueue lock, please try again.') } unless $got;
 
     my $result;
     try {
@@ -289,7 +298,7 @@ sub enqueue_run {
         }
     } catch {
         $self->{logger}->error("Could not enqueue Libris export: $_");
-        $result = { error => "Could not queue the import: $_" };
+        $result = { error => $t->( 'Could not queue the import: {reason}', reason => "$_" ) };
     };
     C4::Context->dbh->do( 'SELECT RELEASE_LOCK(?)', undef, $lock );
 
@@ -575,6 +584,44 @@ sub _biblionumbers_for_control_number {
     return @{ $rows // [] };
 }
 
+# TRANSLATION
+
+# The plugin's own catalogue (see I18N.pm), in the staff user's language. Only
+# for output shown in the web interface: run-log messages and cron/job output
+# stay English.
+sub _translator {
+    my ($self) = @_;
+    return translator( C4::Languages::getlanguage( $self->{cgi} ) );
+}
+
+# Strings used by the JavaScript on the configuration page. They reach the
+# page as a JSON dictionary because JS can't call the translator itself.
+sub _js_strings {
+    return (
+        N__('Selected profile: {name}'),
+        N__('Comments'),
+        N__('Record type'),
+        N__('Character encoding'),
+        N__('Format'),
+        N__('Parse items'),
+        N__('Yes'),
+        N__('No'),
+        N__('Record matching rule'),
+        N__('None'),
+        N__('Action if matching record found'),
+        N__('Action if no match is found'),
+        N__('How to process items'),
+        N__('MARC modification template'),
+        N__('{name} ({count} actions)'),
+        N__('No actions'),
+        N__('Match threshold: {threshold}'),
+        N__('Match points'),
+        N__('Search {index} using {source} (score {score})'),
+        N__('Required checks'),
+        N__('Incoming {source} must equal existing {target}'),
+    );
+}
+
 # SETTINGS
 
 sub _setting_keys {
@@ -612,21 +659,22 @@ sub _settings_from_cgi {
 }
 
 sub _validate_settings {
-    my ( $self, $settings ) = @_;
+    my ( $self, $settings, $t ) = @_;
+    $t //= translator();
 
-    return { error => 'An import profile is required: it supplies the record matching, overlay and MARC modification rules.' }
+    return { error => $t->('An import profile is required: it supplies the record matching, overlay and MARC modification rules.') }
         unless $settings->{import_profile_id} && Koha::ImportBatchProfiles->find( $settings->{import_profile_id} );
 
-    return { error => 'Unknown deleted-records mode.' }
+    return { error => $t->('Unknown deleted-records mode.') }
         unless $settings->{deleted_mode} && grep { $_ eq $settings->{deleted_mode} } qw(ignore log delete);
 
-    return { error => 'The export profile must not be empty.' }
+    return { error => $t->('The export profile must not be empty.') }
         unless ( $settings->{export_profile} // '' ) =~ /\S/;
 
-    return { error => 'The export profile still has locations=CHANGEME: set your Libris sigel(s).' }
+    return { error => $t->('The export profile still has locations=CHANGEME: set your Libris sigel(s).') }
         if $settings->{export_profile} =~ /^\s*locations\s*=\s*CHANGEME\s*$/mi;
 
-    return { error => 'The API base URL must be an https:// address.' }
+    return { error => $t->('The API base URL must be an https:// address.') }
         unless ( $settings->{base_url} // '' ) =~ m{^https://};
 
     return { settings => $settings };

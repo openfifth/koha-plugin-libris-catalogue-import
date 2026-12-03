@@ -49,7 +49,16 @@ Stored via `store_data`/`retrieve_data`; keys listed in `_setting_keys`, read wi
 
 ## Documentation languages
 
-`README.md` (English) is canonical; `README.sv.md` is the Swedish translation, since most users are Swedish. **Any change to `README.md` needs a matching change to `README.sv.md`**, keeping the same structure and headings. Then update the `<!-- Translated from README.md at vX.Y.Z -->` comment at the bottom of `README.sv.md` to the current version. Both files carry a language switcher on the first line. `CHANGELOG.md`, `DEVELOPMENT.md` and this file stay English only. A native Swedish speaker should review translation changes where possible. The plugin UI (`configure.tt`, `tool.tt`) is English-only, so the Swedish README names UI labels in English.
+`README.md` (English) is canonical; `README.sv.md` is the Swedish translation, since most users are Swedish. **Any change to `README.md` needs a matching change to `README.sv.md`**, keeping the same structure and headings. Then update the `<!-- Translated from README.md at vX.Y.Z -->` comment at the bottom of `README.sv.md` to the current version. Both files carry a language switcher on the first line. `CHANGELOG.md`, `DEVELOPMENT.md` and this file stay English only. A native Swedish speaker should review translation changes where possible. The plugin UI is translated separately (see below), but the Swedish README still names UI labels in English.
+
+## Translating the interface
+
+Koha's gettext domain can't be extended by plugins, so the plugin has its own catalogue: `LibrisCatalogueImport/locale/sv.json` maps the English text to Swedish (English is the source and the fallback). `LibrisCatalogueImport/I18N.pm` (pure) provides `translator($lang_tag)`, a closure that looks up the text and fills `{name}` placeholders. Language comes from `C4::Languages::getlanguage` for the web interface only: run log messages, cron and worker output stay English.
+
+- Templates call `lt('English text')` (the translator is passed as the `lt` template param by `configure`/`tool`, and by `Job::additional_report` for `inc/background_jobs/`). Use `| html` for plain text and `| $raw` for msgids that contain markup. Placeholders: `lt('... {link} ...', { link = x })`.
+- Perl calls `$t->('English text')`; `N__('...')` marks a string that is translated later (label maps, `_js_strings`). JavaScript strings on the configure page are listed in `_js_strings` and reach the page as `data-labels`.
+- Write msgids as single-quoted literals on one line (escape apostrophes as `\'`), never built by concatenation, or `t/06-translations.t` can't see them. That test fails if a string used in code is missing from `sv.json`, if `sv.json` has a string no longer used, or if a translation changes the `{placeholders}`.
+- Adding or changing UI text means updating `sv.json` too. A native Swedish speaker should review changes where possible.
 
 ## Gotchas
 

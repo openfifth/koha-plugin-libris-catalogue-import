@@ -6,29 +6,29 @@
     [% SET report = job.report %]
     [% IF report %]
         [% IF report.outcome == 'success' %]
-            <div class="alert alert-info">Import finished.</div>
+            <div class="alert alert-info">[% lt('Import finished.') | html %]</div>
         [% ELSIF report.outcome == 'partial' %]
-            <div class="alert alert-warning">Import finished with problems.</div>
+            <div class="alert alert-warning">[% lt('Import finished with problems.') | html %]</div>
         [% ELSIF report.outcome == 'skipped' %]
-            <div class="alert alert-warning">Import skipped.</div>
+            <div class="alert alert-warning">[% lt('Import skipped.') | html %]</div>
         [% ELSE %]
-            <div class="alert alert-danger">Import failed.</div>
+            <div class="alert alert-danger">[% lt('Import failed.') | html %]</div>
         [% END %]
         <table>
             <tr>
-                <td>Records changed since</td>
+                <td>[% lt('Records changed since') | html %]</td>
                 <td>[% report.from | html %]</td>
             </tr>
             <tr>
-                <td>Until</td>
+                <td>[% lt('Until') | html %]</td>
                 <td>[% report.until | html %]</td>
             </tr>
             <tr>
-                <td>Records staged</td>
+                <td>[% lt('Records staged') | html %]</td>
                 <td>[% report.num_records | html %]</td>
             </tr>
             <tr>
-                <td>Records deleted</td>
+                <td>[% lt('Records deleted') | html %]</td>
                 <td>[% report.num_deleted | html %]</td>
             </tr>
         </table>
@@ -36,7 +36,7 @@
             <pre>[% report.error_message | html %]</pre>
         [% END %]
         [% IF report.batch_id %]
-            <p><a href="/cgi-bin/koha/tools/manage-marc-import.pl?import_batch_id=[% report.batch_id | uri %]">Manage staged batch [% report.batch_id | html %]</a></p>
+            <p><a href="/cgi-bin/koha/tools/manage-marc-import.pl?import_batch_id=[% report.batch_id | uri %]">[% lt('Manage staged batch {id}', { id = report.batch_id }) | html %]</a></p>
         [% END %]
     [% END %]
 [% END %]

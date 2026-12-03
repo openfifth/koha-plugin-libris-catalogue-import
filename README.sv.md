@@ -4,13 +4,13 @@
 
 Ett Koha-plugin som håller din katalog i takt med Kungliga bibliotekets [Libris](https://libris.kb.se) genom att importera nya och ändrade bibliografiska poster varje natt.
 
-Pluginet använder [MARC21-exportens API](https://libris.kb.se/api/docs/sv/reference/marc21/) från Libris: Libris exporterar sina poster, och det här pluginet importerar dem till Koha. Varje körning hämtar från Libris allt som ändrats sedan den senaste lyckade körningen, lägger det som en vanlig importbatch i Koha (staging) och committar den, om du vill. Eftersom allt går via importbatchar gäller dina **matchningsregler, överlagringsåtgärder (overlay), exemplaråtgärder och MARC-modifieringsmallar** via en Koha-*importprofil*.
+Pluginet använder [MARC21-exportens API](https://libris.kb.se/api/docs/en/reference/marc21/) från Libris: Libris exporterar sina poster, och det här pluginet importerar dem till Koha. Varje körning hämtar från Libris allt som ändrats sedan den senaste lyckade körningen, lägger det som en vanlig importbatch i Koha (staging) och committar den, om du vill. Eftersom allt går via importbatchar gäller dina **matchningsregler, överlagringsåtgärder (overlay), exemplaråtgärder och MARC-modifieringsmallar** via en Koha-*importprofil*.
 
 Två profiler är inblandade, och de är olika saker: **Libris exportprofil** talar om för Libris vilka poster du ska få (anges i pluginets konfiguration), och **Kohas importprofil** talar om för Koha vad som ska hända med posterna när de kommer (matchning, overlay- och exemplaråtgärder, MARC-modifieringsmall).
 
 Pluginet hanterar bara katalogposter, och bara import från Libris till Koha. Att skicka poster åt andra hållet vore ett separat plugin. Andra Libris-tjänster (fjärrlån, låntagare med mera) ligger medvetet utanför och skulle bli egna plugin.
 
-> Pluginets gränssnitt (konfigurations- och verktygssidorna) är för närvarande på engelska. Namn på inställningar och knappar nedan anges därför på engelska.
+> Pluginets sidor finns på engelska och svenska och följer den språkinställning den inloggade personalen har i Koha. Namn på menyer och knappar i Koha anges nedan på engelska. Meddelanden i körningsloggen förblir på engelska.
 
 ## Installation och inställning
 
@@ -18,7 +18,7 @@ Pluginet hanterar bara katalogposter, och bara import från Libris till Koha. At
 2. Installera pluginet och aktivera plugin-cronjobbet (`plugins_nightly` i din crontab; se Kohas dokumentation om plugin).
 3. Plugin → Configure:
    - Välj importprofil (sidan visar sedan vad den innehåller: matchningsregel, overlay-/no-match-/exemplaråtgärder och MARC-modifieringsmall).
-   - **Ange dina Libris-sigel på raden `locations=` i Libris exportprofil.** Det här är den enda inställning du måste ändra: den talar om för Libris vems poster som ska skickas, och är förifylld med `CHANGEME`, vilket pluginet vägrar köra med. De övriga alternativen i Libris exportprofil beskrivs i [Libris dokumentation för MARC21-export](https://libris.kb.se/api/docs/sv/reference/marc21/).
+   - **Ange dina Libris-sigel på raden `locations=` i Libris exportprofil.** Det här är den enda inställning du måste ändra: den talar om för Libris vems poster som ska skickas, och är förifylld med `CHANGEME`, vilket pluginet vägrar köra med. De övriga alternativen i Libris exportprofil beskrivs i [Libris dokumentation för MARC21-export](https://libris.kb.se/api/docs/en/reference/marc21/) (på engelska).
 
    API-adressen är förifylld med Libris produktionsadress, så du behöver inte leta upp den; den går bara att ändra om Libris skulle flytta den.
 4. Låt **auto-commit vara avstängt** de första körningarna, så att varje batch ligger kvar i staging för granskning innan något ändras i din katalog.

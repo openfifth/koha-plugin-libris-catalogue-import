@@ -17,10 +17,10 @@
 [% WRAPPER 'sub-header.inc' %]
     [% WRAPPER breadcrumbs %]
         [% WRAPPER breadcrumb_item %]
-            <a href="/cgi-bin/koha/plugins/plugins-home.pl">Plugins</a>
+            <a href="/cgi-bin/koha/plugins/plugins-home.pl">[% lt('Plugins') | html %]</a>
         [% END %]
         [% WRAPPER breadcrumb_item bc_active = 1 %]
-            <span>Libris Catalogue Import</span>
+            <span>[% lt('Libris Catalogue Import') | html %]</span>
         [% END %]
     [% END #/ WRAPPER breadcrumbs %]
 [% END #/ WRAPPER sub-header.inc %]
@@ -29,37 +29,42 @@
     <div class="row">
         <div class="col-md-10 order-md-2 order-sm-1">
             <main>
-                <h1>Libris Catalogue Import</h1>
+                <h1>[% lt('Libris Catalogue Import') | html %]</h1>
+
+                [% BLOCK job_link %]<a href="/cgi-bin/koha/admin/background_jobs.pl?op=view&amp;id=[% id | uri %]">[% lt('background job {id}', { id = id }) | html %]</a>[% END %]
 
                 [% IF enqueue_result.error %]
-                    <div class="alert alert-danger"><strong>Import not started:</strong> [% enqueue_result.error | html %]</div>
+                    <div class="alert alert-danger"><strong>[% lt('Import not started:') | html %]</strong> [% enqueue_result.error | html %]</div>
                 [% ELSIF enqueue_result.job_id %]
-                    <div class="alert alert-success">Import queued as <a href="/cgi-bin/koha/admin/background_jobs.pl?op=view&amp;id=[% enqueue_result.job_id | uri %]">background job [% enqueue_result.job_id | html %]</a>. It runs in the background and can take several minutes: the result appears under Recent runs below when it finishes.</div>
+                    [% SET link = PROCESS job_link id = enqueue_result.job_id %]
+                    <div class="alert alert-success">[% lt('Import queued as {link}. It runs in the background and can take several minutes: the result appears under Recent runs below when it finishes.', { link = link }) | $raw %]</div>
                 [% ELSIF enqueue_result.already_running %]
-                    <div class="alert alert-warning">An import is already queued or running (<a href="/cgi-bin/koha/admin/background_jobs.pl?op=view&amp;id=[% enqueue_result.already_running | uri %]">background job [% enqueue_result.already_running | html %]</a>), so no new one was started.</div>
+                    [% SET link = PROCESS job_link id = enqueue_result.already_running %]
+                    <div class="alert alert-warning">[% lt('An import is already queued or running ({link}), so no new one was started.', { link = link }) | $raw %]</div>
                 [% END %]
 
                 [% IF !configured %]
-                    <div class="alert alert-info">Not configured yet. <a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">Configure the plugin</a> to start importing.</div>
+                    <div class="alert alert-info">[% SET link = BLOCK %]<a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">[% lt('Configure the plugin') | html %]</a>[% END %][% lt('Not configured yet. {link} to start importing.', { link = link }) | $raw %]</div>
                 [% ELSE %]
-                    <p>Runs nightly with Koha's plugin cron job.[% IF last_until %] Records changed up to <strong>[% last_until | html %]</strong> have been fetched.[% END %]</p>
+                    <p>[% lt('Runs nightly with Koha\'s plugin cron job.') | html %][% IF last_until %] [% SET until_html = BLOCK %]<strong>[% last_until | html %]</strong>[% END %][% lt('Records changed up to {until} have been fetched.', { until = until_html }) | $raw %][% END %]</p>
                     [% IF active_job && !enqueue_result.already_running %]
-                        <div class="alert alert-info">An import is queued or running (<a href="/cgi-bin/koha/admin/background_jobs.pl?op=view&amp;id=[% active_job.id | uri %]">background job [% active_job.id | html %]</a>, status: [% active_job.status | html %]). Run now is unavailable until it finishes.</div>
+                        [% SET link = PROCESS job_link id = active_job.id %]
+                        <div class="alert alert-info">[% lt('An import is queued or running ({link}, status: {status}). Run now is unavailable until it finishes.', { link = link, status = active_job.status }) | $raw %]</div>
                     [% END %]
                     <form method="post">
                         [% INCLUDE 'csrf-token.inc' %]
                         <input type="hidden" name="class" value="[% CLASS %]"/>
                         <input type="hidden" name="method" value="tool"/>
                         <input type="hidden" name="run_now" value="1"/>
-                        <input type="submit" class="btn btn-primary" value="Run now"[% IF active_job %] disabled="disabled" title="An import is already queued or running"[% END %]/>
-                        <a class="btn btn-default" href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">Configure</a>
+                        <input type="submit" class="btn btn-primary" value="[% lt('Run now') | html %]"[% IF active_job %] disabled="disabled" title="[% lt('An import is already queued or running') | html %]"[% END %]/>
+                        <a class="btn btn-default" href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">[% lt('Configure') | html %]</a>
                     </form>
                 [% END %]
 
-                <h2>Recent runs</h2>
+                <h2>[% lt('Recent runs') | html %]</h2>
                 [% IF runs.size %]
                     <table class="table table-striped">
-                        <thead><tr><th>Started</th><th>From</th><th>Until</th><th>Outcome</th><th>Records</th><th>Deleted</th><th>Batch</th><th>Notes</th></tr></thead>
+                        <thead><tr><th>[% lt('Started') | html %]</th><th>[% lt('From') | html %]</th><th>[% lt('Until') | html %]</th><th>[% lt('Outcome') | html %]</th><th>[% lt('Records') | html %]</th><th>[% lt('Deleted') | html %]</th><th>[% lt('Batch') | html %]</th><th>[% lt('Notes') | html %]</th></tr></thead>
                         <tbody>
                         [% FOREACH r IN runs %]
                             <tr>
@@ -76,7 +81,7 @@
                         </tbody>
                     </table>
                 [% ELSE %]
-                    <p>No runs yet.</p>
+                    <p>[% lt('No runs yet.') | html %]</p>
                 [% END %]
             </main>
         </div>
