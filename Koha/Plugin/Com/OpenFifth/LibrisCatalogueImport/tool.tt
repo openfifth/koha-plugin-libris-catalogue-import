@@ -36,19 +36,19 @@
                 [% IF enqueue_result.error %]
                     <div class="alert alert-danger"><strong>[% lt('Import not started:') | html %]</strong> [% enqueue_result.error | html %]</div>
                 [% ELSIF enqueue_result.job_id %]
-                    [% SET link = PROCESS job_link id = enqueue_result.job_id %]
+                    [% link = PROCESS job_link id = enqueue_result.job_id %]
                     <div class="alert alert-success">[% lt('Import queued as {link}. It runs in the background and can take several minutes: the result appears under Recent runs below when it finishes.', { link = link }) | $raw %]</div>
                 [% ELSIF enqueue_result.already_running %]
-                    [% SET link = PROCESS job_link id = enqueue_result.already_running %]
+                    [% link = PROCESS job_link id = enqueue_result.already_running %]
                     <div class="alert alert-warning">[% lt('An import is already queued or running ({link}), so no new one was started.', { link = link }) | $raw %]</div>
                 [% END %]
 
                 [% IF !configured %]
-                    <div class="alert alert-info">[% SET link = BLOCK %]<a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">[% lt('Configure the plugin') | html %]</a>[% END %][% lt('Not configured yet. {link} to start importing.', { link = link }) | $raw %]</div>
+                    <div class="alert alert-info">[% link = BLOCK %]<a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">[% lt('Configure the plugin') | html %]</a>[% END %][% lt('Not configured yet. {link} to start importing.', { link = link }) | $raw %]</div>
                 [% ELSE %]
-                    <p>[% lt('Runs nightly with Koha\'s plugin cron job.') | html %][% IF last_until %] [% SET until_html = BLOCK %]<strong>[% last_until | html %]</strong>[% END %][% lt('Records changed up to {until} have been fetched.', { until = until_html }) | $raw %][% END %]</p>
+                    <p>[% lt('Runs nightly with Koha\'s plugin cron job.') | html %][% IF last_until %] [% until_html = BLOCK %]<strong>[% last_until | html %]</strong>[% END %][% lt('Records changed up to {until} have been fetched.', { until = until_html }) | $raw %][% END %]</p>
                     [% IF active_job && !enqueue_result.already_running %]
-                        [% SET link = PROCESS job_link id = active_job.id %]
+                        [% link = PROCESS job_link id = active_job.id %]
                         <div class="alert alert-info">[% lt('An import is queued or running ({link}, status: {status}). Run now is unavailable until it finishes.', { link = link, status = active_job.status }) | $raw %]</div>
                     [% END %]
                     <form method="post">
