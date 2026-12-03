@@ -34,6 +34,7 @@
         <div class="col-md-10 order-md-2 order-sm-1">
             <main>
                 <h1>[% lt('Libris Catalogue Import configuration') | html %]</h1>
+                <p class="hint">[% lt('Moving from the ftp2koha script?') | html %] <a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure&migrate=1">[% lt('Migrate from ftp2koha') | html %]</a></p>
 
                 [% IF success_message %]<div class="alert alert-success">[% success_message | html %]</div>[% END %]
                 [% IF error_message %]<div class="alert alert-danger"><strong>[% lt('Error:') | html %]</strong> [% error_message | html %]</div>[% END %]

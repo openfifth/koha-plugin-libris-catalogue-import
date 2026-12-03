@@ -16,6 +16,7 @@ along with the comparison links — do not edit the heading or the links by hand
 
 - A **Fields to keep when a record is updated** setting (e.g. `942, 590`). When a staged record will replace an existing one, those fields are copied from the existing record into the staged record and the incoming ones dropped, so locally maintained fields survive an overlay. It applies only to this plugin's batches and only with the *replace* overlay action, and the result is visible when reviewing the batch. This replaces the site-wide MARC overlay rules as the way to do what ftp2koha's `preserve_fields` did.
 - README (English and Swedish): a "Migrating from ftp2koha" section mapping the script's options to import profile, matching rule and MARC modification template settings, and listing what the plugin can't do.
+- A **Migrate from ftp2koha** wizard, linked from the configuration page. Paste or upload an ftp2koha YAML config to see what it becomes: *Apply these settings* sets the framework and the fields to keep; *Create template* makes a new MARC modification template from `delete_fields`, `delete_fields_on_content`, `filter_on_852b` and single-subfield `add_fields` (an existing template is never changed). It also advises on the record matching rule and lists what can't be carried over. Item creation (default and special item values) isn't converted yet.
 
 ### Fixed
 

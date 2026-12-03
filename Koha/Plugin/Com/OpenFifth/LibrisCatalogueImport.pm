@@ -28,6 +28,7 @@ use Try::Tiny qw(catch try);
 # CPAN modules
 use JSON ();
 use LWP::UserAgent;
+use YAML::XS ();
 
 # Koha modules
 use C4::Biblio qw( DelBiblio );
@@ -36,7 +37,7 @@ use C4::Languages;
 use C4::ImportBatch
     qw( RecordsFromISO2709File RecordsFromMARCXMLFile BatchStageMarcRecords BatchCommitRecords SetImportBatchMatcher SetImportBatchOverlayAction SetImportBatchNoMatchAction SetImportBatchItemAction BatchFindDuplicates );
 use C4::Matcher;
-use C4::MarcModificationTemplates qw( GetModificationTemplates GetModificationTemplateActions );
+use C4::MarcModificationTemplates qw( GetModificationTemplates GetModificationTemplateActions AddModificationTemplate AddModificationTemplateAction );
 use Koha::BiblioFrameworks;
 use Koha::BackgroundJobs;
 use Koha::Biblios;
@@ -45,11 +46,13 @@ use Koha::ImportBatches;
 use Koha::ImportBatchProfiles;
 use Koha::Import::Records;
 use Koha::Logger;
+use Koha::MarcModificationTemplates;
 
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Export
     qw( profile_format build_uri split_payload iso8601_utc clamp_from default_url default_profile error_detail has_records );
+use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Migrate qw( analyse );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Preserve qw( parse_tags preserve_fields );
-use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::ProfileSummary qw( summarise_profile describe_matcher );
+use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::ProfileSummary qw( summarise_profile describe_matcher describe_template_action );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::I18N qw( translator N__ );
 
 our $VERSION         = '0.4.0';
@@ -118,7 +121,13 @@ sub uninstall {
 
 sub configure {
     my ( $self, $args ) = @_;
-    my $cgi      = $self->{cgi};
+    my $cgi = $self->{cgi};
+
+    # The migration wizard is served from here rather than from a method of
+    # its own: Koha checks the plugins permission by method name, and
+    # `configure` is the one that fits changing the plugin's configuration.
+    return $self->_migrate_page($args) if $cgi->param('migrate');
+
     my $template = $self->get_template( { file => 'configure.tt' } );
     my $t        = $self->_translator;
 
@@ -143,6 +152,125 @@ sub configure {
     );
 
     $self->output_html( $template->output() );
+}
+
+# MIGRATION WIZARD
+
+# The largest ftp2koha configuration we'll parse (the sample is about 6 KB)
+use constant MAX_MIGRATE_BYTES => 200 * 1024;
+
+# The arguments AddModificationTemplateAction takes after the template id, in order
+my @TEMPLATE_ACTION_ARGS = qw(
+    action field_number from_field from_subfield field_value to_field to_subfield
+    to_regex_search to_regex_replace to_regex_modifiers conditional conditional_field
+    conditional_subfield conditional_comparison conditional_value conditional_regex description
+);
+
+sub _migrate_page {
+    my ( $self, $args ) = @_;
+    my $cgi      = $self->{cgi};
+    my $template = $self->get_template( { file => 'migrate.tt' } );
+    my $t        = $self->_translator;
+    my $post     = ( $cgi->request_method // '' ) eq 'POST';
+    my $op       = $post ? ( $cgi->param('op') // '' ) : '';
+
+    my %param = ( lt => $t );
+
+    # The configuration is pasted or uploaded; either way it stays in the page
+    my $yaml = $cgi->param('config_yaml') // '';
+    if ( my $fh = $cgi->upload('config_file') ) {
+        $yaml = do { local $/; <$fh> };
+        utf8::decode($yaml);
+    }
+    $yaml =~ s/\r\n/\n/g;
+    $param{config_yaml} = $yaml;
+
+    my $config;
+    if ( $yaml =~ /\S/ ) {
+        if ( length($yaml) > MAX_MIGRATE_BYTES ) {
+            $param{error_message} = $t->('That is too large to be an ftp2koha configuration.');
+        } else {
+            local $YAML::XS::LoadBlessed = 0;
+            $config = try { YAML::XS::Load($yaml) }
+            catch {
+                my $error = "$_";
+                $error =~ s/\s+at \S+ line \d+\.?\s*\z//;
+                $param{error_message} = $t->( 'Could not read the YAML: {error}', { error => $error } );
+                undef;
+            };
+            if ( defined $config && ref $config ne 'HASH' ) {
+                $param{error_message} = $t->('That is not an ftp2koha configuration: expected a YAML mapping of options.');
+                undef $config;
+            }
+        }
+    }
+
+    if ($config) {
+        my $analysis = analyse( $config, $t );
+
+        if ( $op eq 'apply_settings' ) {
+            my $result = $self->_apply_migrated_settings( $analysis->{settings}, $t );
+            @param{ $result->{error} ? 'error_message' : 'success_message' } = ( $result->{error} // $result->{message} );
+        } elsif ( $op eq 'create_template' ) {
+            my $result = $self->_create_migrated_template( scalar $cgi->param('template_name'), $analysis->{actions}, $t );
+            @param{ $result->{error} ? 'error_message' : 'success_message' } = ( $result->{error} // $result->{message} );
+        }
+
+        $param{analysis}            = $analysis;
+        $param{action_descriptions} = [ map { describe_template_action( $_, $t ) } @{ $analysis->{actions} } ];
+        $param{template_name}       = scalar $cgi->param('template_name') // 'ftp2koha migration';
+        $param{current}             = { map { $_ => $self->retrieve_data($_) // '' } qw( framework preserve_fields ) };
+    }
+
+    $template->param(%param);
+    $self->output_html( $template->output() );
+}
+
+# Stores the framework and "fields to keep" found in an ftp2koha configuration.
+# Only these two plugin settings are touched.
+sub _apply_migrated_settings {
+    my ( $self, $settings, $t ) = @_;
+
+    my %values;
+    if ( defined $settings->{framework} ) {
+        return { error => $t->( 'The framework {framework} does not exist in this Koha.', { framework => $settings->{framework} } ) }
+            unless Koha::BiblioFrameworks->find( $settings->{framework} );
+        $values{framework} = $settings->{framework};
+    }
+    if ( defined $settings->{preserve_fields} ) {
+        my ( $tags, $bad ) = parse_tags( $settings->{preserve_fields} );
+        return { error => $t->( 'These are not valid MARC tags to keep: {tags}. Use three digits, such as 942.', { tags => join( ', ', @$bad ) } ) } if @$bad;
+        $values{preserve_fields} = join ', ', @$tags;
+    }
+    return { error => $t->('There are no plugin settings in this configuration.') } unless %values;
+
+    $self->store_data( \%values );
+    return { message => $t->('The settings were applied.') };
+}
+
+# Creates a new MARC modification template from the actions found in an
+# ftp2koha configuration. Never overwrites: Koha doesn't keep template names
+# unique, so a name that is already taken is refused.
+sub _create_migrated_template {
+    my ( $self, $name, $actions, $t ) = @_;
+
+    $name //= '';
+    $name =~ s/^\s+|\s+$//g;
+    return { error => $t->('A template needs a name.') } unless length $name;
+    return { error => $t->('There are no template actions to create.') } unless $actions && @$actions;
+    return { error => $t->( 'A template named {name} already exists. Choose another name.', { name => $name } ) }
+        if Koha::MarcModificationTemplates->search( { name => $name } )->count;
+
+    Koha::Database->new->schema->txn_do(
+        sub {
+            my $template_id = AddModificationTemplate($name);
+            for my $action (@$actions) {
+                AddModificationTemplateAction( $template_id, @{$action}{@TEMPLATE_ACTION_ARGS} );
+            }
+        }
+    );
+
+    return { message => $t->( 'Template {name} created with {count} actions. Choose it in your import profile to use it.', { name => $name, count => scalar @$actions } ) };
 }
 
 # Every import profile flattened for display on the configuration page,

@@ -1,0 +1,148 @@
+[% USE raw %]
+[% USE Asset %]
+[% PROCESS 'i18n.inc' %]
+[% SET footerjs = 1 %]
+[% INCLUDE 'doc-head-open.inc' %]
+<title>[% FILTER collapse %]
+    [% t("Migrate from ftp2koha") | html %] &rsaquo;
+    [% t("Libris Catalogue Import") | html %] &rsaquo;
+    [% t("Koha") | html %]
+[% END %]</title>
+[% INCLUDE 'doc-head-close.inc' %]
+</head>
+<body id="plugins_LibrisCatalogueImport_migrate" class="plugins">
+[% WRAPPER 'header.inc' %]
+    [% INCLUDE 'cat-search.inc' %]
+[% END %]
+
+[% WRAPPER 'sub-header.inc' %]
+    [% WRAPPER breadcrumbs %]
+        [% WRAPPER breadcrumb_item %]
+            <a href="/cgi-bin/koha/plugins/plugins-home.pl">[% lt('Plugins') | html %]</a>
+        [% END %]
+        [% WRAPPER breadcrumb_item %]
+            <a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=tool">[% lt('Libris Catalogue Import') | html %]</a>
+        [% END %]
+        [% WRAPPER breadcrumb_item %]
+            <a href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">[% lt('Configuration') | html %]</a>
+        [% END %]
+        [% WRAPPER breadcrumb_item bc_active = 1 %]
+            <span>[% lt('Migrate from ftp2koha') | html %]</span>
+        [% END %]
+    [% END #/ WRAPPER breadcrumbs %]
+[% END #/ WRAPPER sub-header.inc %]
+
+<div class="main container-fluid">
+    <div class="row">
+        <div class="col-md-10 order-md-2 order-sm-1">
+            <main>
+                <h1>[% lt('Migrate from ftp2koha') | html %]</h1>
+
+                [% IF success_message %]<div class="alert alert-success">[% success_message | html %]</div>[% END %]
+                [% IF error_message %]<div class="alert alert-danger"><strong>[% lt('Error:') | html %]</strong> [% error_message | html %]</div>[% END %]
+
+                <p>[% lt('Paste your ftp2koha YAML configuration, or upload the file, to see what it becomes in this plugin. Nothing is changed until you press one of the buttons under the result.') | html %]</p>
+
+                <form method="post" enctype="multipart/form-data" id="migrate_form">
+                    [% INCLUDE 'csrf-token.inc' %]
+                    <input type="hidden" name="class" value="[% CLASS %]"/>
+                    <input type="hidden" name="method" value="configure"/>
+                    <input type="hidden" name="migrate" value="1"/>
+
+                    <fieldset class="rows">
+                        <legend>[% lt('Your configuration') | html %]</legend>
+                        <ol>
+                            <li>
+                                <label for="config_yaml">[% lt('ftp2koha configuration:') | html %] </label>
+                                <textarea id="config_yaml" name="config_yaml" rows="14" cols="70">[% config_yaml | html %]</textarea>
+                            </li>
+                            <li>
+                                <label for="config_file">[% lt('Or upload the file:') | html %] </label>
+                                <input type="file" id="config_file" name="config_file" accept=".yml,.yaml,text/yaml,text/plain"/>
+                            </li>
+                        </ol>
+                    </fieldset>
+                    <fieldset class="action">
+                        <button type="submit" class="btn btn-primary" name="op" value="analyse">[% lt('Analyse') | html %]</button>
+                        <a class="cancel" href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">[% lt('Cancel') | html %]</a>
+                    </fieldset>
+
+                    [% IF analysis %]
+                        <h2>[% lt('Plugin settings') | html %]</h2>
+                        [% IF analysis.settings.framework.defined || analysis.settings.preserve_fields.defined %]
+                            <ul>
+                                [% IF analysis.settings.framework.defined %]
+                                    <li><strong>[% lt('Framework for new records:') | html %]</strong> [% analysis.settings.framework | html %] <span class="hint">([% lt('now: {value}', { value = current.framework || '-' }) | html %])</span></li>
+                                [% END %]
+                                [% IF analysis.settings.preserve_fields.defined %]
+                                    <li><strong>[% lt('Fields to keep when a record is updated:') | html %]</strong> [% analysis.settings.preserve_fields | html %] <span class="hint">([% lt('now: {value}', { value = current.preserve_fields || '-' }) | html %])</span></li>
+                                [% END %]
+                            </ul>
+                            <p><button type="submit" class="btn btn-default" name="op" value="apply_settings">[% lt('Apply these settings') | html %]</button></p>
+                            <p class="hint">[% lt('Replaces those values on the configuration page. Nothing else is changed.') | html %]</p>
+                        [% ELSE %]
+                            <p>[% lt('There are no plugin settings in this configuration.') | html %]</p>
+                        [% END %]
+
+                        <h2>[% lt('MARC modification template') | html %]</h2>
+                        [% IF action_descriptions.size %]
+                            <ol>
+                                [% FOREACH d IN action_descriptions %]<li>[% d | html %]</li>[% END %]
+                            </ol>
+                            <p>
+                                <label for="template_name">[% lt('Template name:') | html %]</label>
+                                <input type="text" id="template_name" name="template_name" size="40" value="[% template_name | html %]"/>
+                                <button type="submit" class="btn btn-default" name="op" value="create_template">[% lt('Create template') | html %]</button>
+                            </p>
+                            <p class="hint">[% lt('Creates a new template (Tools &rsaquo; MARC modification templates); an existing one is never changed. Then choose it in your import profile: Koha has no page for managing profiles yet, so on Tools &rsaquo; Stage MARC records for import pick the template and use <em>Save profile</em>.') | $raw %]</p>
+                        [% ELSE %]
+                            <p>[% lt('No template actions are needed.') | html %]</p>
+                        [% END %]
+
+                        <h2>[% lt('Record matching rule') | html %]</h2>
+                        <ul>
+                            [% FOREACH m IN analysis.matching %]<li>[% m | html %]</li>[% END %]
+                        </ul>
+                        <p class="hint">[% lt('Create it under Administration &rsaquo; Record matching rules and choose it in your import profile.') | $raw %]</p>
+
+                        [% IF analysis.notes.size %]
+                            <h2>[% lt('Notes') | html %]</h2>
+                            <ul>
+                                [% FOREACH n IN analysis.notes %]<li>[% n | html %]</li>[% END %]
+                            </ul>
+                        [% END %]
+
+                        [% IF analysis.unsupported.size %]
+                            <h2>[% lt('Not carried over') | html %]</h2>
+                            <table class="table table-striped">
+                                <thead><tr><th>[% lt('Option') | html %]</th><th>[% lt('Why') | html %]</th></tr></thead>
+                                <tbody>
+                                    [% FOREACH u IN analysis.unsupported %]
+                                        <tr><td><code>[% u.option | html %]</code></td><td>[% u.reason | html %]</td></tr>
+                                    [% END %]
+                                </tbody>
+                            </table>
+                        [% END %]
+
+                        [% IF analysis.not_needed.size %]
+                            <h2>[% lt('No longer needed') | html %]</h2>
+                            <p>[% analysis.not_needed.join(', ') | html %]</p>
+                            <p class="hint">[% lt('The plugin fetches records from Libris itself, so there is no FTP download or local file to set up.') | html %]</p>
+                        [% END %]
+
+                        [% IF analysis.unknown.size %]
+                            <h2>[% lt('Not recognised') | html %]</h2>
+                            <p>[% analysis.unknown.join(', ') | html %]</p>
+                            <p class="hint">[% lt('These options were not recognised and have been ignored.') | html %]</p>
+                        [% END %]
+                    [% END %]
+                </form>
+            </main>
+        </div>
+        <div class="col-md-2 order-sm-2 order-md-1">
+            <aside>[% INCLUDE 'tools-menu.inc' %]</aside>
+        </div>
+    </div>
+</div>
+
+[% INCLUDE 'intranet-bottom.inc' %]
