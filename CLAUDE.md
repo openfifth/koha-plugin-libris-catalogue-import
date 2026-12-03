@@ -47,6 +47,10 @@ Keep new logic that doesn't need Koha in the pure modules so it can be unit-test
 
 Stored via `store_data`/`retrieve_data`; keys listed in `_setting_keys`, read with defaults in `_settings`, parsed from the CGI in `_settings_from_cgi` and checked in `_validate_settings`. Add a new setting in all of those places plus `configure.tt`. `configure` passes `profile_details` to the template as a JSON string (encoded with `JSON->new->canonical->encode`, characters not bytes) so the page can show a read-only summary of the selected profile client-side.
 
+## Documentation languages
+
+`README.md` (English) is canonical; `README.sv.md` is the Swedish translation, since most users are Swedish. **Any change to `README.md` needs a matching change to `README.sv.md`**, keeping the same structure and headings. Then update the `<!-- Translated from README.md at vX.Y.Z -->` comment at the bottom of `README.sv.md` to the current version. Both files carry a language switcher on the first line. `CHANGELOG.md`, `DEVELOPMENT.md` and this file stay English only. A native Swedish speaker should review translation changes where possible. The plugin UI (`configure.tt`, `tool.tt`) is English-only, so the Swedish README names UI labels in English.
+
 ## Gotchas
 
 - `install()` runs `CREATE TABLE`, which implicitly commits in MySQL. `t/02-run-export.t` calls it once before opening any test transaction so no data leaks past rollback; follow that pattern in new DB tests.

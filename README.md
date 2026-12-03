@@ -1,3 +1,5 @@
+**English** · [Svenska](README.sv.md)
+
 # Libris Catalogue Import
 
 A Koha plugin that keeps your catalogue in step with the National Library of Sweden's [Libris](https://libris.kb.se) by importing new and changed bibliographic records every night.
