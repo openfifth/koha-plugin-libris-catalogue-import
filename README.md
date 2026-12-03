@@ -43,6 +43,8 @@ This plugin only covers catalogue records, and only importing from Libris into K
 
 If you currently use the `ftp2koha.pl` script (with `libris_via_oai.sh`) to bring Libris records into Koha, this plugin replaces it. The script's YAML options become a Koha import profile, a matching rule and a MARC modification template (Tools → MARC modification templates), plus two plugin settings.
 
+**The migration wizard does most of this for you.** On the plugin's configuration page, follow *Migrate from ftp2koha*, then paste or upload your ftp2koha YAML file. The wizard shows what it becomes, and nothing changes until you press a button: *Apply these settings* sets the framework and the fields to keep, and *Create template* makes a new MARC modification template (it never changes an existing one) from `delete_fields`, `delete_fields_on_content`, `filter_on_852b` and `add_fields`. It also tells you how to build the matching rule, and lists everything that can't be carried over. It doesn't convert item creation (the default and special item values) yet; set those up by hand. You then choose the new template in your import profile. The table below is the full mapping.
+
 | ftp2koha option | In this plugin |
 |---|---|
 | `libris_via_oai.sh`, `export.properties` | The **Libris export profile** on the configure page. The plugin keeps track of the time window itself. |

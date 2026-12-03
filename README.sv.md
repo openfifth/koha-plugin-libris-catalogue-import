@@ -43,6 +43,8 @@ Pluginet hanterar bara katalogposter, och bara import från Libris till Koha. At
 
 Om du i dag använder skriptet `ftp2koha.pl` (med `libris_via_oai.sh`) för att hämta Libris-poster till Koha ersätter det här pluginet skriptet. Skriptets YAML-alternativ blir en Koha-importprofil, en matchningsregel och en MARC-modifieringsmall (Tools → MARC modification templates), plus två inställningar i pluginet.
 
+**Migreringsguiden gör det mesta åt dig.** Följ *Byt från ftp2koha* på pluginets konfigurationssida och klistra in eller ladda upp din YAML-fil för ftp2koha. Guiden visar vad den blir, och inget ändras förrän du trycker på en knapp: *Tillämpa de här inställningarna* anger ramverket och fälten att behålla, och *Skapa mall* skapar en ny MARC-modifieringsmall (en befintlig mall ändras aldrig) utifrån `delete_fields`, `delete_fields_on_content`, `filter_on_852b` och `add_fields`. Den talar också om hur du bygger matchningsregeln och listar allt som inte kan överföras. Den konverterar inte skapandet av exemplar (standardvärden och särskilda värden för exemplar) ännu; ställ in det för hand. Därefter väljer du den nya mallen i din importprofil. Tabellen nedan är den fullständiga översikten.
+
 | Alternativ i ftp2koha | I det här pluginet |
 |---|---|
 | `libris_via_oai.sh`, `export.properties` | **Libris exportprofil** på konfigurationssidan. Pluginet håller själv reda på tidsfönstret. |
