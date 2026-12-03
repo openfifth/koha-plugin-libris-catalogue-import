@@ -114,5 +114,8 @@
   "Records changed since": "Poster ändrade sedan",
   "Records staged": "Stagade poster",
   "Records deleted": "Borttagna poster",
-  "Manage staged batch {id}": "Hantera stagad batch {id}"
+  "Manage staged batch {id}": "Hantera stagad batch {id}",
+  "These are not valid MARC tags to keep: {tags}. Use three digits, such as 942.": "Det här är inga giltiga MARC-fält att behålla: {tags}. Ange tre siffror, till exempel 942.",
+  "Fields to keep when a record is updated:": "Fält att behålla när en post uppdateras:",
+  "MARC tags, separated by commas, that hold local data Libris must not overwrite (for example 942). When a record replaces an existing one, these fields are taken from the existing record and the incoming ones are dropped. Applies to this plugin's batches only.": "MARC-fält, avgränsade med kommatecken, som innehåller lokala data som Libris inte får skriva över (till exempel 942). När en post ersätter en befintlig hämtas de här fälten från den befintliga posten och de inkommande slängs. Gäller bara det här pluginets batchar."
 }

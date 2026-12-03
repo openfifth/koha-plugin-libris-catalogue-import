@@ -17,7 +17,7 @@ prove -v t/                    # all tests
 prove -v t/04-profile-summary.t  # one test file
 ```
 
-`t/01-export.t` and `t/04-profile-summary.t` test pure helpers; `t/02-run-export.t`, `t/03-settings.t` need the DB. From this workspace, `kd shell <feature>` / `ktd --name "${KTD_INSTANCE:-kohadev}" --shell` gets you in (see parent `AGENTS.md`).
+`t/01-export.t` and `t/04-profile-summary.t` test pure helpers (`t/07-preserve.t` too, but it needs `MARC::Record`, so run it in KTD); `t/02-run-export.t`, `t/03-settings.t`, `t/08-preserve-staged.t` need the DB. From this workspace, `kd shell <feature>` / `ktd --name "${KTD_INSTANCE:-kohadev}" --shell` gets you in (see parent `AGENTS.md`).
 
 Release (maintainer only, pushes to origin): `npm run release:{patch,minor,major}`. It checks the tree is clean and on up-to-date `main`, bumps the version in `package.json` **and** `$VERSION` in the `.pm`, promotes `CHANGELOG.md`'s `[Unreleased]` section, commits, tags `vX.Y.Z` and pushes; the tag triggers CI to build the `.kpz` and a GitHub release. Add CHANGELOG entries under `[Unreleased]` as you work. There are no npm dependencies, so no `npm install` is needed.
 
@@ -27,6 +27,7 @@ Three modules under `Koha/Plugin/Com/OpenFifth/`:
 
 - `LibrisCatalogueImport.pm`: the plugin class (Koha hooks `install`/`uninstall`/`configure`/`tool`/`cronjob_nightly`) and all Koha-touching logic.
 - `LibrisCatalogueImport/Export.pm`: pure functions (no Koha deps) for building the Libris request URI, splitting the response, and parsing deleted IDs.
+- `LibrisCatalogueImport/Preserve.pm`: pure functions (they take `MARC::Record`s) for the "fields to keep" setting: tag parsing and copying fields from the existing record.
 - `LibrisCatalogueImport/ProfileSummary.pm`: pure functions turning a profile/matcher/MARC modification template into human-readable text for the configure page.
 - `LibrisCatalogueImport/{configure,tool}.tt`: Template Toolkit templates.
 
@@ -39,7 +40,7 @@ Keep new logic that doesn't need Koha in the pure modules so it can be unit-test
 1. Window is `from` (arg, else stored `last_until`, else the `initial_from` setting) to `until` (now, UTC).
 2. `_fetch` POSTs the export profile as the raw body to the Libris API; the response is one blob.
 3. `split_payload` separates MARC data from the trailing deleted-ID list (`deleted=append`).
-4. `_stage` creates an import batch via `C4::ImportBatch`, applies the chosen `Koha::ImportBatchProfile` (matcher, actions, modification template), optionally auto-commits.
+4. `_stage` creates an import batch via `C4::ImportBatch`, applies the chosen `Koha::ImportBatchProfile` (matcher, actions, modification template), then `_preserve_fields` rewrites matched staged records (`import_records.marc` and `marcxml`) to keep the configured local fields, and finally optionally auto-commits.
 5. Only after staging succeeds is `last_until` advanced, so a failed run is retried from the same point. Deletion failures give outcome `partial`, not a retry.
 6. `_process_deletions` matches deleted IDs to biblios on **field 001** and logs or deletes them; a biblio that still has items is never deleted. Deletions are done by the plugin because Koha's stage/commit ignores the MARC leader deleted flag.
 

@@ -104,6 +104,11 @@
                                 <div class="hint">[% lt('Unticked, each night\'s batch is staged for a cataloguer to review and import.') | html %]</div>
                             </li>
                             <li>
+                                <label for="preserve_fields">[% lt('Fields to keep when a record is updated:') | html %] </label>
+                                <input type="text" id="preserve_fields" name="preserve_fields" size="40" value="[% settings.preserve_fields | html %]" placeholder="942, 590"/>
+                                <div class="hint">[% lt('MARC tags, separated by commas, that hold local data Libris must not overwrite (for example 942). When a record replaces an existing one, these fields are taken from the existing record and the incoming ones are dropped. Applies to this plugin\'s batches only.') | html %]</div>
+                            </li>
+                            <li>
                                 <label for="framework">[% lt('Framework for new records:') | html %] </label>
                                 <select id="framework" name="framework">
                                     <option value="">[% lt('Default') | html %]</option>

@@ -12,6 +12,10 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ## [Unreleased]
 
+### Added
+
+- A **Fields to keep when a record is updated** setting (e.g. `942, 590`). When a staged record will replace an existing one, those fields are copied from the existing record into the staged record and the incoming ones dropped, so locally maintained fields survive an overlay. It applies only to this plugin's batches and only with the *replace* overlay action, and the result is visible when reviewing the batch. This replaces the site-wide MARC overlay rules as the way to do what ftp2koha's `preserve_fields` did.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

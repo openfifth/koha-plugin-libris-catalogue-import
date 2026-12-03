@@ -43,10 +43,12 @@ use Koha::Biblios;
 use Koha::Database;
 use Koha::ImportBatches;
 use Koha::ImportBatchProfiles;
+use Koha::Import::Records;
 use Koha::Logger;
 
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Export
     qw( profile_format build_uri split_payload iso8601_utc clamp_from default_url default_profile error_detail has_records );
+use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Preserve qw( parse_tags preserve_fields );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::ProfileSummary qw( summarise_profile describe_matcher );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::I18N qw( translator N__ );
 
@@ -484,6 +486,7 @@ sub _stage {
             Koha::ImportBatches->find($id)->set( { profile_id => $profile_id } )->store;
 
             $self->_set_matching( $id, $profile );
+            $self->_preserve_fields( $id, $profile, $settings->{preserve_fields} );
 
             $batch_id = $id;
         }
@@ -509,6 +512,47 @@ sub _set_matching {
     }
     SetImportBatchMatcher( $batch_id, $matcher_id );
     return BatchFindDuplicates( $batch_id, $matcher, 10, 100, sub { } );
+}
+
+# Keeps the locally maintained fields (942 and the like) of records that will
+# overlay an existing Koha record. Koha's overlay rules can do this too, but
+# they are site-wide and can't be limited to this plugin's batches, so the
+# staged record is edited here instead: the cataloguer sees the result when
+# reviewing, and the commit then overlays a record that already carries them.
+sub _preserve_fields {
+    my ( $self, $batch_id, $profile, $tags_text ) = @_;
+
+    my ($tags) = parse_tags($tags_text);
+    return 0 unless @$tags;
+    return 0 unless ( $profile->overlay_action // 'replace' ) eq 'replace';
+
+    my $dbh       = C4::Context->dbh;
+    my $marc_type = C4::Context->preference('marcflavour');
+    my $ids       = $dbh->selectcol_arrayref(
+        q{SELECT import_record_id FROM import_records
+          WHERE import_batch_id = ? AND record_type = 'biblio' AND overlay_status = 'auto_match'},
+        undef, $batch_id
+    );
+
+    my $changed = 0;
+    for my $import_record_id (@$ids) {
+        my $biblionumber = C4::ImportBatch::GetBestRecordMatch($import_record_id) or next;
+        my $biblio       = Koha::Biblios->find($biblionumber)    or next;
+        my $existing     = try { $biblio->metadata->record } catch { undef } or next;
+
+        my $incoming = Koha::Import::Records->find($import_record_id)->get_marc_record;
+        preserve_fields( $incoming, $existing, $tags );
+
+        # Same columns, same encoding as C4::ImportBatch::_create_import_record
+        $dbh->do(
+            'UPDATE import_records SET marc = ?, marcxml = ? WHERE import_record_id = ?',
+            undef, $incoming->as_usmarc, $incoming->as_xml($marc_type), $import_record_id
+        );
+        $changed++;
+    }
+
+    $self->{logger}->info("Batch $batch_id: kept fields @$tags from the existing record for $changed matched record(s)") if $changed;
+    return $changed;
 }
 
 sub _commit_batch {
@@ -627,7 +671,7 @@ sub _js_strings {
 sub _setting_keys {
     return qw(
         base_url export_profile deleted_mode virtual_delete user_agent
-        import_profile_id auto_commit framework overlay_framework
+        import_profile_id auto_commit framework overlay_framework preserve_fields
     );
 }
 
@@ -640,6 +684,7 @@ sub _settings {
     $settings{export_profile} ||= default_profile();
     $settings{deleted_mode}   ||= 'log';
     $settings{virtual_delete} //= 0;
+    $settings{preserve_fields} //= '';
     $settings{auto_commit}    //= 0;
     $settings{user_agent}     ||= 'Koha Libris Catalogue Import (set a contact address in the plugin configuration)';
 
@@ -664,6 +709,10 @@ sub _validate_settings {
 
     return { error => $t->('An import profile is required: it supplies the record matching, overlay and MARC modification rules.') }
         unless $settings->{import_profile_id} && Koha::ImportBatchProfiles->find( $settings->{import_profile_id} );
+
+    my ( undef, $bad_tags ) = parse_tags( $settings->{preserve_fields} );
+    return { error => $t->( 'These are not valid MARC tags to keep: {tags}. Use three digits, such as 942.', { tags => join( ', ', @$bad_tags ) } ) }
+        if @$bad_tags;
 
     return { error => $t->('Unknown deleted-records mode.') }
         unless $settings->{deleted_mode} && grep { $_ eq $settings->{deleted_mode} } qw(ignore log delete);

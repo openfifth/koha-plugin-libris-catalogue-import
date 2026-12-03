@@ -1,6 +1,6 @@
 use Modern::Perl;
 
-use Test::More tests => 5;
+use Test::More tests => 7;
 
 use Koha::Database;
 
@@ -29,5 +29,7 @@ like( $plugin->_validate_settings( { %good, import_profile_id => '' } )->{error}
 like( $plugin->_validate_settings( { %good, deleted_mode => 'nuke' } )->{error}, qr/deleted/i, 'unknown deleted mode rejected' );
 like( $plugin->_validate_settings( { %good, export_profile => "format=MARCXML\nlocations=CHANGEME\n" } )->{error}, qr/CHANGEME/, 'placeholder sigel rejected' );
 like( $plugin->_validate_settings( { %good, base_url => 'http://libris.kb.se/' } )->{error}, qr/https/, 'plain http rejected' );
+like( $plugin->_validate_settings( { %good, preserve_fields => '942, 9x2' } )->{error}, qr/9x2/, 'bad tag to keep rejected, and named' );
+ok( !$plugin->_validate_settings( { %good, preserve_fields => '942, 590' } )->{error}, 'valid tags to keep accepted' );
 
 $schema->storage->txn_rollback;
