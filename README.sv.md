@@ -28,6 +28,7 @@ Pluginet hanterar bara katalogposter, och bara import från Libris till Koha. At
 
 - Första körningen hämtar de senaste 20 dagarnas ändringar: Libris avvisar förfrågningar som går längre tillbaka än 3 veckor, eftersom API:et är till för att hålla sig uppdaterad, inte för fullständiga uttag. **För att läsa in din befintliga katalog, be Libris kundservice om en fullständig dump** och importera den separat. Om nattliga körningar uppehåller sig i mer än 3 veckor börjar nästa körning om från 20 dagar tillbaka och loggas som `partial`, eftersom ändringarna under uppehållet inte går att hämta.
 - `from` är slutet på den föregående lyckade körningen; `until` är nu (UTC). Markören flyttas fram först när staging lyckats, så en misslyckad körning görs om från samma punkt. Libris drar själva bort en sekund från `from`, så håll serverklockan synkad mot NTP.
+- **Fält att behålla när en post uppdateras** (valfritt, i pluginets konfiguration) anger fältnummer som 942 som innehåller lokala data. När en stagad post ska ersätta en befintlig kopierar pluginet de fälten från den befintliga posten till den stagade posten (och slänger de som den inkommande posten har), så att du ser resultatet när du granskar batchen. Det gäller bara det här pluginets batchar och bara när profilens overlay-åtgärd är *replace*. Kohas egna MARC-overlayregler gäller också vid commit, men de gäller hela installationen och kan inte begränsas till det här pluginet.
 - Borttagna poster kommer som en lista med ID:n efter MARC-datan (`deleted=append`). Pluginet matchar dem mot Koha-poster på **fält 001** och antingen loggar eller raderar dem. En post som fortfarande har exemplar raderas aldrig.
 - Stagade batchar följer Kohas vanliga arbetsflöde. Låt auto-commit vara avstängt om en katalogisatör ska granska varje natts batch.
 
@@ -37,6 +38,35 @@ Pluginet hanterar bara katalogposter, och bara import från Libris till Koha. At
 - Endast bibliografiska poster; auktoritetsposter och bestånd (holdings) importeras inte.
 - Uppslagning på 001 är en databassökning per borttaget ID, så det är avsett för nattliga volymer, inte massborttagning.
 - Borttagningar hanteras av pluginet eftersom Kohas stage/commit-kod inte agerar på en borttagningsflagga (`d`) i MARC-leadern. Gjorde den det skulle ID-listan inte behövas.
+
+## Byta från ftp2koha
+
+Om du i dag använder skriptet `ftp2koha.pl` (med `libris_via_oai.sh`) för att hämta Libris-poster till Koha ersätter det här pluginet skriptet. Skriptets YAML-alternativ blir en Koha-importprofil, en matchningsregel och en MARC-modifieringsmall (Tools → MARC modification templates), plus två inställningar i pluginet.
+
+| Alternativ i ftp2koha | I det här pluginet |
+|---|---|
+| `libris_via_oai.sh`, `export.properties` | **Libris exportprofil** på konfigurationssidan. Pluginet håller själv reda på tidsfönstret. |
+| `frameworkcode` | Inställningarna **framework** och **overlay framework**. |
+| `fallback_to_001_matching`, `match_on_isbn` | **Matchningsregeln** (Administration → Record matching rules) i din importprofil. Använd 001 som matchpunkt med 003 som obligatorisk kontroll; lägg till en andra, lägre poängsatt 001-matchpunkt för reservmatchningen och en ISBN-matchpunkt (020$a) om du vill matcha på ISBN. |
+| Beteende vid insättning/uppdatering | Profilens **overlay-**, **no-match-** och **exemplaråtgärder**. |
+| `delete_fields` | En åtgärd *delete field* per fält i modifieringsmallen. |
+| `delete_fields_on_content` | En åtgärd *delete field* med villkoret *if* fältets delfält *matches* ett reguljärt uttryck, t.ex. `^qlit$`. |
+| `filter_on_852b` | En åtgärd *delete field* på 852 med villkoret *if* 852$b *does not match* `^(A\|X)$`. |
+| `add_fields` | En åtgärd *add field* med villkoret *if* fältet *does not exist*. |
+| `preserve_fields` | Pluginets inställning **Fält att behålla när en post uppdateras** (en lista med fältnummer, t.ex. `942, 590`). Den fungerar som i ftp2koha: de fälten hämtas från den befintliga posten och de inkommande slängs. |
+| `item_values_from_record`, `callnumber_field` | En åtgärd *copy field*, t.ex. 852$h till 952$o. Upprepade värden sätts inte ihop med avgränsare. |
+| `skip_items`, standardvärden och `special_items` för exemplar | Kryssa i *Parse items* i importprofilen och sätt dess exemplaråtgärd till *Add items only for new records*. Bygg exemplaret med *update field*-åtgärder på 952 (en per delfält: den första skapar fältet, de övriga lägger till i det); en senare åtgärd med villkor, t.ex. att 008 position 22 matchar `^.{22}j`, skriver över det tidigare värdet. När flera villkor stämmer vinner det sista, där ftp2koha använde det första. Detta är inte testat mot Libris-data, så kontrollera en stagad batch först. |
+| `--test` | Låt **auto-commit** vara avstängt och granska den stagade batchen. |
+| `cleanup`, `local_dir`, `subtract_hours`, `ftp_*` | Behövs inte: pluginet hämtar direkt från Libris API. |
+
+Två saker fungerar annorlunda. Modifieringsmallen körs när posterna stagas, före matchningen, så den behandlar nya och matchade poster lika (ftp2koha tillämpade vissa alternativ bara på den ena eller andra gruppen); bara exemplaråtgärden kan skilja dem åt. Pluginet hanterar dessutom poster som Libris har tagit bort, vilket ftp2koha aldrig gjorde.
+
+**Finns inte i pluginet:**
+
+- Att hoppa över poster utifrån innehåll (`skip_records`). En modifieringsmall kan inte slänga en post.
+- Att uppdatera anteckningar eller andra fält på befintliga exemplar när en post ändras (`update_item_values_from_record`).
+- Att skapa streckkoder för importerade exemplar (`barcode: auto`).
+- Att hämta från FTP eller någon annan källa än Libris, och att importera om ett intervall av daterade filer (`import_backlog.pl`). Filer från andra källor kan fortfarande läsas in för hand med Tools → Stage MARC records for import, med samma importprofil.
 
 ## Utveckling
 
@@ -49,4 +79,4 @@ npm run release:patch   # höj version, tagga, pusha (CI bygger .kpz)
 
 Det här pluginet är licensierat under GNU Affero General Public License v3.0 eller senare (`AGPL-3.0-or-later`). Se [LICENSE](LICENSE).
 
-<!-- Translated from README.md at v0.3.6. When README.md changes, update this file to match and bump the version in this comment. -->
+<!-- Translated from README.md at v0.4.0. When README.md changes, update this file to match and bump the version in this comment. -->

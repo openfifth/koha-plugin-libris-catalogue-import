@@ -28,6 +28,7 @@ This plugin only covers catalogue records, and only importing from Libris into K
 
 - The first run fetches the last 20 days of changes: Libris refuses requests reaching back more than 3 weeks, because the API is for staying up to date, not for full dumps. **To load your existing catalogue, ask Libris customer service for a full dump** and import it separately. If nightly runs stop for more than 3 weeks, the next run restarts from 20 days back and is logged as `partial`, since the changes in the gap can't be fetched.
 - `from` is the end of the previous successful run; `until` is now (UTC). The marker only advances after staging succeeds, so a failed run is retried from the same point. Libris subtracts one second from `from` itself, so keep the server clock on NTP.
+- **Fields to keep when a record is updated** (optional, in the plugin configuration) lists tags such as `942` that hold local data. When a staged record will replace an existing one, the plugin copies those fields from the existing record into the staged record (and drops any the incoming record has), so you see the result when you review the batch. It applies only to this plugin's batches and only when the profile's overlay action is *replace*. Koha's own MARC overlay rules also apply at commit, but they are site-wide and can't be limited to this plugin.
 - Deleted records arrive as a list of IDs after the MARC data (`deleted=append`). The plugin matches them to Koha records on **field 001** and either logs them or deletes them. A record that still has items is never deleted.
 - Staged batches follow the usual Koha workflow. Leave auto-commit off to have a cataloguer review each night's batch.
 
@@ -37,6 +38,35 @@ This plugin only covers catalogue records, and only importing from Libris into K
 - Bibliographic records only; authorities and holdings are not imported.
 - Looking records up by 001 is a database search per deleted ID, so it is intended for nightly volumes, not bulk deletions.
 - Deletions are handled by the plugin because Koha's stage/commit code doesn't act on a deleted flag (`d`) in the MARC leader. If it did, the ID list would not be needed.
+
+## Migrating from ftp2koha
+
+If you currently use the `ftp2koha.pl` script (with `libris_via_oai.sh`) to bring Libris records into Koha, this plugin replaces it. The script's YAML options become a Koha import profile, a matching rule and a MARC modification template (Tools → MARC modification templates), plus two plugin settings.
+
+| ftp2koha option | In this plugin |
+|---|---|
+| `libris_via_oai.sh`, `export.properties` | The **Libris export profile** on the configure page. The plugin keeps track of the time window itself. |
+| `frameworkcode` | The **framework** and **overlay framework** settings. |
+| `fallback_to_001_matching`, `match_on_isbn` | The **matching rule** (Administration → Record matching rules) in your import profile. Use 001 as a match point with 003 as a required check; add a second, lower-scoring 001 match point for the fallback and an ISBN (020$a) match point if you want ISBN matching. |
+| Insert / update behaviour | The profile's **overlay**, **no-match** and **item** actions. |
+| `delete_fields` | One *delete field* action per field in the modification template. |
+| `delete_fields_on_content` | A *delete field* action with the condition *if* the field's subfield *matches* a regular expression, e.g. `^qlit$`. |
+| `filter_on_852b` | A *delete field* action on 852 with the condition *if* 852$b *does not match* `^(A\|X)$`. |
+| `add_fields` | An *add field* action with the condition *if* the field *does not exist*. |
+| `preserve_fields` | The plugin's **Fields to keep when a record is updated** setting (a list of tags, e.g. `942, 590`). It works like ftp2koha: those fields are taken from the existing record and the incoming ones are dropped. |
+| `item_values_from_record`, `callnumber_field` | A *copy field* action, e.g. 852$h to 952$o. Repeated values are not joined with a delimiter. |
+| `skip_items`, default and `special_items` item values | Tick *Parse items* in the import profile and set its item action to *Add items only for new records*. Build the item with *update field* actions on 952 (one per subfield: the first creates the field, the rest add to it); a later action with a condition, such as 008 position 22 matching `^.{22}j`, overrides the earlier value. When several conditions match, the last one wins, where ftp2koha used the first. This is untested against Libris data, so check a staged batch first. |
+| `--test` | Leave **auto-commit** off and review the staged batch. |
+| `cleanup`, `local_dir`, `subtract_hours`, `ftp_*` | Not needed: the plugin fetches from the Libris API directly. |
+
+Two things work differently. The modification template runs when the records are staged, before matching, so it treats new and matched records alike (ftp2koha applied some options only to one or the other); only the item action can tell them apart. And the plugin also handles records Libris has deleted, which ftp2koha never did.
+
+**Not available in the plugin:**
+
+- Skipping records by content (`skip_records`). A modification template can't drop a record.
+- Updating the notes or other fields of existing items when a record changes (`update_item_values_from_record`).
+- Generating barcodes for imported items (`barcode: auto`).
+- Fetching from FTP or any source other than Libris, and re-importing a range of dated files (`import_backlog.pl`). Files from other sources can still be loaded by hand with Tools → Stage MARC records for import, using the same import profile.
 
 ## Development
 
