@@ -12,6 +12,8 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
 ### Added
 
 - A **Fields to keep when a record is updated** setting (e.g. `942, 590`). When a staged record will replace an existing one, those fields are copied from the existing record into the staged record and the incoming ones dropped, so locally maintained fields survive an overlay. It applies only to this plugin's batches and only with the *replace* overlay action, and the result is visible when reviewing the batch. This replaces the site-wide MARC overlay rules as the way to do what ftp2koha's `preserve_fields` did.
@@ -100,7 +102,8 @@ along with the comparison links — do not edit the heading or the links by hand
 - Deleted-record handling (`ignore`, `log`, or `delete` when the Koha record has no items), driven by the `deleted=append` ID list and matched on field 001.
 - Run history and "Run now" on the tool page; the fetch window only advances after a successful staging run.
 
-[Unreleased]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.3.6...v0.4.0
 [0.3.6]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.3.4...v0.3.5
