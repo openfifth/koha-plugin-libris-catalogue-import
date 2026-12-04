@@ -12,6 +12,8 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-04
+
 ### Fixed
 
 - The plugin failed to load on community Koha 25.11 (`Can't locate Koha/MarcModificationTemplates.pm`), so v0.5.0's CI failed and it was never released. The migration wizard now uses the `C4::MarcModificationTemplates` functions, which every supported Koha has.
@@ -106,7 +108,8 @@ along with the comparison links — do not edit the heading or the links by hand
 - Deleted-record handling (`ignore`, `log`, or `delete` when the Koha record has no items), driven by the `deleted=append` ID list and matched on field 001.
 - Run history and "Run now" on the tool page; the fetch window only advances after a successful staging run.
 
-[Unreleased]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.3.6...v0.4.0
 [0.3.6]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.3.5...v0.3.6
