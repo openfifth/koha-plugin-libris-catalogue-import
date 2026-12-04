@@ -71,6 +71,6 @@ Koha's gettext domain can't be extended by plugins, so the plugin has its own ca
 - `install()` runs `CREATE TABLE`, which implicitly commits in MySQL. `t/02-run-export.t` calls it once before opening any test transaction so no data leaks past rollback; follow that pattern in new DB tests.
 - `t/00-load.t` reads `package.json` (via `KOHA_PLUGIN_DIR`) for the module name and expected version, so the `.pm` `$VERSION` and `package.json` version must agree.
 - `DEVELOPMENT.md` is inherited from the plugin template and partly stale (e.g. it mentions `npm ci` in CI, which was removed); trust `.github/workflows/main.yml` and `package.json`.
-- CI tests against Koha 25.11.x only (stock import-batch APIs, community tree).
+- CI tests against community Koha 25.11.x only (stock import-batch APIs). A local KTD may be a build with extra backports (e.g. `25.11.o5th`), so passing there proves little about CI: it hid a `use Koha::MarcModificationTemplates` that community 25.11 lacks (only the `C4::MarcModificationTemplates` functions exist there). Before using a core module or function, check `git show 25.11.x:<path>` in the bare clone.
 - Libris subtracts one second from `from` itself; the server clock must be on NTP.
 - Licence is AGPL-3.0-or-later; keep it in the `.pm` metadata, `package.json` and `LICENSE`.

@@ -12,6 +12,10 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ## [Unreleased]
 
+### Fixed
+
+- The plugin failed to load on community Koha 25.11 (`Can't locate Koha/MarcModificationTemplates.pm`), so v0.5.0's CI failed and it was never released. The migration wizard now uses the `C4::MarcModificationTemplates` functions, which every supported Koha has.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added

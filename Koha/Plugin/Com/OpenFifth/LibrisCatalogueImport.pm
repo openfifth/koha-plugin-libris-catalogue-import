@@ -46,7 +46,6 @@ use Koha::ImportBatches;
 use Koha::ImportBatchProfiles;
 use Koha::Import::Records;
 use Koha::Logger;
-use Koha::MarcModificationTemplates;
 
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Export
     qw( profile_format build_uri split_payload iso8601_utc clamp_from default_url default_profile error_detail has_records );
@@ -258,8 +257,12 @@ sub _create_migrated_template {
     $name =~ s/^\s+|\s+$//g;
     return { error => $t->('A template needs a name.') } unless length $name;
     return { error => $t->('There are no template actions to create.') } unless $actions && @$actions;
+
+    # Koha::MarcModificationTemplates doesn't exist in every supported Koha
+    # (community 25.11 has only the C4 functions), so look the name up with those.
+    # MySQL compares names without regard to case, so do the same.
     return { error => $t->( 'A template named {name} already exists. Choose another name.', { name => $name } ) }
-        if Koha::MarcModificationTemplates->search( { name => $name } )->count;
+        if grep { lc( $_->{name} ) eq lc $name } GetModificationTemplates();
 
     Koha::Database->new->schema->txn_do(
         sub {

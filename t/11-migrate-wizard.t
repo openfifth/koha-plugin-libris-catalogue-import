@@ -2,9 +2,11 @@ use Modern::Perl;
 
 use Test::More tests => 3;
 
-use C4::MarcModificationTemplates qw( GetModificationTemplateActions ModifyRecordWithTemplate );
+# Not every supported Koha has Koha::MarcModificationTemplates: use the C4 functions
+sub template_named { my ($name) = @_; my ($found) = grep { $_->{name} eq $name } GetModificationTemplates(); return $found }
+
+use C4::MarcModificationTemplates qw( GetModificationTemplates GetModificationTemplateActions ModifyRecordWithTemplate );
 use Koha::Database;
-use Koha::MarcModificationTemplates;
 use MARC::Field;
 use MARC::Record;
 use YAML::XS ();
@@ -41,16 +43,17 @@ my $analysis = analyse( YAML::XS::Load($yaml), $t );
 $schema->storage->txn_begin;
 
 subtest 'creating the template' => sub {
-    plan tests => 6;
+    plan tests => 7;
 
     my $result = $plugin->_create_migrated_template( 'Test migration', $analysis->{actions}, $t );
     ok( !$result->{error}, 'created' ) or diag $result->{error};
     like( $result->{message}, qr/Test migration.*4/, 'says what was created' );
 
-    my $template = Koha::MarcModificationTemplates->search( { name => 'Test migration' } )->next;
-    is( scalar( () = GetModificationTemplateActions( $template->id ) ), 4, 'all the actions are in the template' );
+    my $template = template_named('Test migration');
+    is( scalar( () = GetModificationTemplateActions( $template->{template_id} ) ), 4, 'all the actions are in the template' );
 
     like( $plugin->_create_migrated_template( 'Test migration', $analysis->{actions}, $t )->{error}, qr/already exists/, 'an existing name is refused' );
+    like( $plugin->_create_migrated_template( 'TEST MIGRATION', $analysis->{actions}, $t )->{error}, qr/already exists/, 'and so is the same name in other case' );
     like( $plugin->_create_migrated_template( '  ',             $analysis->{actions}, $t )->{error}, qr/needs a name/,  'a name is required' );
     like( $plugin->_create_migrated_template( 'Other',           [],                   $t )->{error}, qr/no template actions/, 'nothing to create is refused' );
 };
@@ -58,7 +61,7 @@ subtest 'creating the template' => sub {
 subtest 'the template does what ftp2koha did' => sub {
     plan tests => 9;
 
-    my $template = Koha::MarcModificationTemplates->search( { name => 'Test migration' } )->next;
+    my $template = template_named('Test migration');
     my $record   = MARC::Record->new;
     $record->append_fields(
         MARC::Field->new( '010', ' ', ' ', a => 'x' ),
@@ -68,7 +71,7 @@ subtest 'the template does what ftp2koha did' => sub {
         MARC::Field->new( '852', ' ', ' ', b => 'A',       h => 'keep' ),
         MARC::Field->new( '852', ' ', ' ', b => 'Z',       h => 'drop' ),
     );
-    ModifyRecordWithTemplate( $template->id, $record );
+    ModifyRecordWithTemplate( $template->{template_id}, $record );
 
     is( scalar $record->field('010'), undef, 'delete_fields: 010 gone' );
     is_deeply( [ map { $_->subfield('a') } $record->field('650') ], ['Kept'], 'delete_fields_on_content: only the matching 650, case-blind, goes' );
@@ -78,13 +81,13 @@ subtest 'the template does what ftp2koha did' => sub {
 
     my $with_942 = MARC::Record->new;
     $with_942->append_fields( MARC::Field->new( '942', ' ', ' ', c => 'DVD' ) );
-    ModifyRecordWithTemplate( $template->id, $with_942 );
+    ModifyRecordWithTemplate( $template->{template_id}, $with_942 );
     is( scalar @{ [ $with_942->field('942') ] }, 1, 'add_fields: an existing 942 is not duplicated' );
     is( $with_942->subfield( '942', 'c' ), 'DVD', 'add_fields: and keeps its own value' );
 
     my $no_b = MARC::Record->new;
     $no_b->append_fields( MARC::Field->new( '852', ' ', ' ', h => 'no b' ) );
-    ModifyRecordWithTemplate( $template->id, $no_b );
+    ModifyRecordWithTemplate( $template->{template_id}, $no_b );
     is( scalar @{ [ $no_b->field('852') ] }, 1, 'filter_on_852b: an 852 without $b is kept' );
     is( $no_b->subfield( '852', 'h' ), 'no b', 'and untouched' );
 };
