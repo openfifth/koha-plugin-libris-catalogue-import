@@ -8,6 +8,10 @@ It uses the [MARC21 export API](https://libris.kb.se/api/docs/en/reference/marc2
 
 Two profiles are involved, and they are different things: the **Libris export profile** tells Libris which records to send you (set in this plugin's configuration), and the **Koha import profile** tells Koha what to do with them when they arrive (matching, overlay and item actions, MARC modification template).
 
+![The plugin's configuration page: the Libris connection and export profile, how deleted records are handled, and the chosen Koha import profile with its matching rule and MARC modification template](docs/images/configure.png)
+
+*The configuration page, with the selected import profile's matching rule and modification template shown.*
+
 The plugin's own pages are available in English and Swedish, following the staff user's language in Koha. Run log messages stay in English.
 
 This plugin only covers catalogue records, and only importing from Libris into Koha. Sending records the other way would be a separate plugin. Other Libris services (ILL, patrons, ...) are deliberately out of scope and would be separate plugins.

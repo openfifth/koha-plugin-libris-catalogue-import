@@ -8,6 +8,10 @@ Pluginet använder [MARC21-exportens API](https://libris.kb.se/api/docs/en/refer
 
 Två profiler är inblandade, och de är olika saker: **Libris exportprofil** talar om för Libris vilka poster du ska få (anges i pluginets konfiguration), och **Kohas importprofil** talar om för Koha vad som ska hända med posterna när de kommer (matchning, overlay- och exemplaråtgärder, MARC-modifieringsmall).
 
+![Pluginets konfigurationssida: Libris-anslutningen och exportprofilen, hur borttagna poster hanteras och den valda Koha-importprofilen med sin matchningsregel och MARC-modifieringsmall](docs/images/configure.png)
+
+*Konfigurationssidan (visas här på engelska), med den valda importprofilens matchningsregel och modifieringsmall.*
+
 Pluginet hanterar bara katalogposter, och bara import från Libris till Koha. Att skicka poster åt andra hållet vore ett separat plugin. Andra Libris-tjänster (fjärrlån, låntagare med mera) ligger medvetet utanför och skulle bli egna plugin.
 
 > Pluginets sidor finns på engelska och svenska och följer den språkinställning den inloggade personalen har i Koha. Namn på menyer och knappar i Koha anges nedan på engelska. Meddelanden i körningsloggen förblir på engelska.
@@ -81,4 +85,4 @@ npm run release:patch   # höj version, tagga, pusha (CI bygger .kpz)
 
 Det här pluginet är licensierat under GNU Affero General Public License v3.0 eller senare (`AGPL-3.0-or-later`). Se [LICENSE](LICENSE).
 
-<!-- Translated from README.md at v0.4.0. When README.md changes, update this file to match and bump the version in this comment. -->
+<!-- Translated from README.md at v0.5.1. When README.md changes, update this file to match and bump the version in this comment. -->
