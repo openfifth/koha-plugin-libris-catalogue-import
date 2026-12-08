@@ -63,7 +63,7 @@
                         </ol>
                     </fieldset>
                     <fieldset class="action">
-                        <button type="submit" class="btn btn-primary" name="op" value="analyse">[% lt('Analyse') | html %]</button>
+                        <button type="submit" class="btn btn-primary" name="op" value="cud-analyse">[% lt('Analyse') | html %]</button>
                         <a class="cancel" href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">[% lt('Cancel') | html %]</a>
                     </fieldset>
 
@@ -78,7 +78,7 @@
                                     <li><strong>[% lt('Fields to keep when a record is updated:') | html %]</strong> [% analysis.settings.preserve_fields | html %] <span class="hint">([% lt('now: {value}', { value = current.preserve_fields || '-' }) | html %])</span></li>
                                 [% END %]
                             </ul>
-                            <p><button type="submit" class="btn btn-default" name="op" value="apply_settings">[% lt('Apply these settings') | html %]</button></p>
+                            <p><button type="submit" class="btn btn-default" name="op" value="cud-apply_settings">[% lt('Apply these settings') | html %]</button></p>
                             <p class="hint">[% lt('Replaces those values on the configuration page. Nothing else is changed.') | html %]</p>
                         [% ELSE %]
                             <p>[% lt('There are no plugin settings in this configuration.') | html %]</p>
@@ -92,7 +92,7 @@
                             <p>
                                 <label for="template_name">[% lt('Template name:') | html %]</label>
                                 <input type="text" id="template_name" name="template_name" size="40" value="[% template_name | html %]"/>
-                                <button type="submit" class="btn btn-default" name="op" value="create_template">[% lt('Create template') | html %]</button>
+                                <button type="submit" class="btn btn-default" name="op" value="cud-create_template">[% lt('Create template') | html %]</button>
                             </p>
                             <p class="hint">[% lt('Creates a new template (Tools &rsaquo; MARC modification templates); an existing one is never changed. Then choose it in your import profile: Koha has no page for managing profiles yet, so on Tools &rsaquo; Stage MARC records for import pick the template and use <em>Save profile</em>.') | $raw %]</p>
                         [% ELSE %]

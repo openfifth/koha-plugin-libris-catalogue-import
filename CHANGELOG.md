@@ -12,6 +12,10 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ## [Unreleased]
 
+### Fixed
+
+- Migration wizard: the Analyse, Apply and Create template buttons failed with "op must start with cud-" on Koha 25.11, which requires state-changing POST operations to be named `cud-*`.
+
 ## [0.5.1] - 2026-12-04
 
 ### Fixed

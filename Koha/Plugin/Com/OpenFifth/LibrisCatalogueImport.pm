@@ -207,10 +207,10 @@ sub _migrate_page {
     if ($config) {
         my $analysis = analyse( $config, $t );
 
-        if ( $op eq 'apply_settings' ) {
+        if ( $op eq 'cud-apply_settings' ) {
             my $result = $self->_apply_migrated_settings( $analysis->{settings}, $t );
             @param{ $result->{error} ? 'error_message' : 'success_message' } = ( $result->{error} // $result->{message} );
-        } elsif ( $op eq 'create_template' ) {
+        } elsif ( $op eq 'cud-create_template' ) {
             my $result = $self->_create_migrated_template( scalar $cgi->param('template_name'), $analysis->{actions}, $t );
             @param{ $result->{error} ? 'error_message' : 'success_message' } = ( $result->{error} // $result->{message} );
         }
