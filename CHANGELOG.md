@@ -12,6 +12,8 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-08
+
 ### Fixed
 
 - Migration wizard: the Analyse, Apply and Create template buttons failed with "op must start with cud-" on Koha 25.11, which requires state-changing POST operations to be named `cud-*`.
@@ -112,7 +114,8 @@ along with the comparison links — do not edit the heading or the links by hand
 - Deleted-record handling (`ignore`, `log`, or `delete` when the Koha record has no items), driven by the `deleted=append` ID list and matched on field 001.
 - Run history and "Run now" on the tool page; the fetch window only advances after a successful staging run.
 
-[Unreleased]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.3.6...v0.4.0
