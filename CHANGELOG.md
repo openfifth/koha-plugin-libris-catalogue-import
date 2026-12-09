@@ -23,6 +23,7 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ### Fixed
 
+- The job detail page said "Import failed." while the import was still running. It now says the import is queued or running until a result exists.
 - A 20 day re-fetch was reported as a gap ("more than 3 weeks ago", outcome `partial`) because its start had slipped a few seconds past Libris's limit by the time the worker ran it. A request beyond the limit is now quietly trimmed.
 
 ### Changed

@@ -4,7 +4,13 @@
 
 [% BLOCK report %]
     [% SET report = job.report %]
-    [% IF report %]
+    [% IF !report.outcome %]
+        [% IF job.status == 'failed' %]
+            <div class="alert alert-danger">[% lt('The import stopped before it could report a result. Check the Koha worker log.') | html %]</div>
+        [% ELSE %]
+            <div class="alert alert-info">[% lt('The import is queued or still running. Reload this page in a few minutes to see the result.') | html %]</div>
+        [% END %]
+    [% ELSE %]
         [% IF report.outcome == 'success' %]
             <div class="alert alert-info">[% lt('Import finished.') | html %]</div>
         [% ELSIF report.outcome == 'partial' %]

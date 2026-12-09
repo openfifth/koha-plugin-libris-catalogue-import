@@ -167,5 +167,7 @@
   "Re-fetch the last": "Hämta om de senaste",
   "days": "dagarna",
   "Re-fetch": "Hämta om",
-  "Stages records changed in that period again, for example after changing the import profile. Libris serves at most 20 days.": "Stagar poster som ändrats under perioden igen, till exempel efter att importprofilen ändrats. Libris tillhandahåller högst 20 dagar."
+  "Stages records changed in that period again, for example after changing the import profile. Libris serves at most 20 days.": "Stagar poster som ändrats under perioden igen, till exempel efter att importprofilen ändrats. Libris tillhandahåller högst 20 dagar.",
+  "The import stopped before it could report a result. Check the Koha worker log.": "Importen avbröts innan den hann rapportera något resultat. Kontrollera Koha-workerns logg.",
+  "The import is queued or still running. Reload this page in a few minutes to see the result.": "Importen är köad eller pågår fortfarande. Ladda om sidan om några minuter för att se resultatet."
 }
