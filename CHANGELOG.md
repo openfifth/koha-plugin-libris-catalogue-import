@@ -21,6 +21,10 @@ along with the comparison links — do not edit the heading or the links by hand
 - Tool page: "Re-fetch the last N days" (1 to 20) stages records changed in that period again, for example after changing the import profile. Libris serves at most 20 days.
 - After saving changed settings, the configure page offers to re-fetch the last 20 days so already fetched records are staged again with the new settings.
 
+### Fixed
+
+- A 20 day re-fetch was reported as a gap ("more than 3 weeks ago", outcome `partial`) because its start had slipped a few seconds past Libris's limit by the time the worker ran it. A request beyond the limit is now quietly trimmed.
+
 ### Changed
 
 - A run with an explicit start now starts at the earlier of that and the last successful run, so a short re-fetch can't leave a gap.

@@ -239,12 +239,17 @@ C<$MAX_WINDOW_DAYS>, it behaves as C<clamp_from> does.
 sub window_start {
     my ( $requested, $stored, $now ) = @_;
 
-    my $from = $requested || $stored;
-    if ( $requested && $stored ) {
-        my ( $r, $s ) = ( normalise_timestamp($requested), normalise_timestamp($stored) );
-        $from = $r lt $s ? $r : $s;
-    }
-    return clamp_from( $from, $now );
+    return clamp_from( $stored, $now ) unless $requested;
+
+    # An explicit request is only ever trimmed to what Libris serves, never
+    # reported as a gap: a 20 day re-fetch queued a moment ago is already a
+    # few seconds older than the limit by the time the worker runs it.
+    my ($start) = clamp_from( $requested, $now );
+    return ( $start, 0 ) unless $stored;
+
+    my $marker = normalise_timestamp($stored);
+    return ( $start, 0 ) if $start le $marker;    # the re-fetch reaches back past the marker
+    return clamp_from( $marker, $now );           # otherwise start at the marker: no gap
 }
 
 =head2 refetch_window

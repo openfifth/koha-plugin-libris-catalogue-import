@@ -1,5 +1,5 @@
 use Modern::Perl;
-use Test::More tests => 49;
+use Test::More tests => 50;
 
 use FindBin;
 use lib "$FindBin::Bin/..";
@@ -78,7 +78,8 @@ is_deeply( [ window_start( undef, $recent, $now ) ],        [ $recent, 0 ],   'w
 is_deeply( [ window_start( $three_days, undef, $now ) ],    [ $three_days, 0 ], 'window_start: request alone is used' );
 is_deeply( [ window_start( $three_days, $ten_days, $now ) ], [ $ten_days, 0 ], 'window_start: marker older than the request wins, so no gap' );
 is_deeply( [ window_start( $ten_days, $three_days, $now ) ], [ $ten_days, 0 ], 'window_start: request older than the marker wins (the re-fetch)' );
-is_deeply( [ window_start( iso8601_utc( $now - 40 * 86400 ), $recent, $now ) ], [ $earliest, 1 ], 'window_start: still clamped to what Libris serves' );
+is_deeply( [ window_start( iso8601_utc( $now - 40 * 86400 ), $recent, $now ) ], [ $earliest, 0 ], 'window_start: a request beyond what Libris serves is trimmed, not reported as a gap' );
+is_deeply( [ window_start( undef, iso8601_utc( $now - 40 * 86400 ), $now ) ], [ $earliest, 1 ], 'window_start: a stale marker is still reported as a gap' );
 
 is_deeply( [ refetch_window( 5, $now ) ],     [ 5,  iso8601_utc( $now - 5 * 86400 ) ],  'refetch_window: days kept' );
 is_deeply( [ refetch_window( 99, $now ) ],    [ 20, $earliest ], 'refetch_window: capped at 20 days' );
