@@ -27,6 +27,7 @@ Pluginet hanterar bara katalogposter, och bara import från Libris till Koha. At
    API-adressen är förifylld med Libris produktionsadress, så du behöver inte leta upp den; den går bara att ändra om Libris skulle flytta den.
 4. Låt **auto-commit vara avstängt** de första körningarna, så att varje batch ligger kvar i staging för granskning innan något ändras i din katalog.
 5. Använd **Run now** på pluginets verktygssida för en första körning och kontrollera den stagade batchen. Körningen läggs i kö som ett bakgrundsjobb i Koha (Koha-workern, `koha-worker`, måste vara igång) eftersom Libris kan behöva flera minuter för att förbereda en stor mängd poster; resultatet visas under Recent runs när det är klart. Bara en körning kan vara aktiv åt gången.
+6. Efter ändrade inställningar, särskilt importprofilen, behåller poster som redan hämtats det gamla beteendet tills Libris ändrar dem igen. Konfigurationssidan erbjuder att hämta om de senaste 20 dagarna när du sparat ändrade inställningar, och verktygssidan har **Re-fetch the last N days** (1 till 20) för samma syfte när som helst. Libris tillhandahåller högst 20 dagar bakåt, så för äldre poster ber du Libris kundtjänst om en fullständig dump.
 
 ## Så fungerar det
 
@@ -85,4 +86,4 @@ npm run release:patch   # höj version, tagga, pusha (CI bygger .kpz)
 
 Det här pluginet är licensierat under GNU Affero General Public License v3.0 eller senare (`AGPL-3.0-or-later`). Se [LICENSE](LICENSE).
 
-<!-- Translated from README.md at v0.5.1. When README.md changes, update this file to match and bump the version in this comment. -->
+<!-- Translated from README.md at v0.5.2. When README.md changes, update this file to match and bump the version in this comment. -->

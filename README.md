@@ -27,6 +27,7 @@ This plugin only covers catalogue records, and only importing from Libris into K
    The API address is pre-filled with the production Libris endpoint, so you don't need to look it up; it is only editable in case Libris moves it.
 4. Leave **auto-commit off** for the first runs, so each batch stays staged for you to review before anything changes in your catalogue.
 5. On the plugin's tool page, use **Run now** for a first run and check the staged batch. The run is queued as a Koha background job (the Koha worker, `koha-worker`, must be running) because Libris can take several minutes to prepare a large set of records; the result appears under Recent runs when it finishes. Only one run can be active at a time.
+6. After changing settings, especially the import profile, records already fetched keep the old behaviour until Libris changes them again. The configure page offers to re-fetch the last 20 days after you save changed settings, and the tool page has **Re-fetch the last N days** (1 to 20) for the same purpose at any time. Libris serves at most 20 days back, so for older records ask Libris customer service for a full dump.
 
 ## How it works
 

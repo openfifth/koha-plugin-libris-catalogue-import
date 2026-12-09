@@ -35,6 +35,9 @@
 
                 [% IF enqueue_result.error %]
                     <div class="alert alert-danger"><strong>[% lt('Import not started:') | html %]</strong> [% enqueue_result.error | html %]</div>
+                [% ELSIF enqueue_result.job_id && refetch_days %]
+                    [% link = PROCESS job_link id = enqueue_result.job_id %]
+                    <div class="alert alert-success">[% lt('Re-fetch of the last {days} days queued as {link}. It runs in the background and can take several minutes: the result appears under Recent runs on the tool page when it finishes.', { days = refetch_days, link = link }) | $raw %]</div>
                 [% ELSIF enqueue_result.job_id %]
                     [% link = PROCESS job_link id = enqueue_result.job_id %]
                     <div class="alert alert-success">[% lt('Import queued as {link}. It runs in the background and can take several minutes: the result appears under Recent runs below when it finishes.', { link = link }) | $raw %]</div>
@@ -58,6 +61,18 @@
                         <input type="hidden" name="run_now" value="1"/>
                         <input type="submit" class="btn btn-primary" value="[% lt('Run now') | html %]"[% IF active_job %] disabled="disabled" title="[% lt('An import is already queued or running') | html %]"[% END %]/>
                         <a class="btn btn-default" href="/cgi-bin/koha/plugins/run.pl?class=[% CLASS %]&method=configure">[% lt('Configure') | html %]</a>
+                    </form>
+
+                    <form method="post" class="mt-3">
+                        [% INCLUDE 'csrf-token.inc' %]
+                        <input type="hidden" name="class" value="[% CLASS %]"/>
+                        <input type="hidden" name="method" value="tool"/>
+                        <input type="hidden" name="refetch" value="1"/>
+                        <label for="refetch_days">[% lt('Re-fetch the last') | html %]</label>
+                        <input type="number" id="refetch_days" name="refetch_days" min="1" max="20" value="20" style="width: 5em"/>
+                        [% lt('days') | html %]
+                        <input type="submit" class="btn btn-default" value="[% lt('Re-fetch') | html %]"[% IF active_job %] disabled="disabled" title="[% lt('An import is already queued or running') | html %]"[% END %]/>
+                        <div class="hint">[% lt('Stages records changed in that period again, for example after changing the import profile. Libris serves at most 20 days.') | html %]</div>
                     </form>
                 [% END %]
 

@@ -39,6 +39,30 @@
                 [% IF success_message %]<div class="alert alert-success">[% success_message | html %]</div>[% END %]
                 [% IF error_message %]<div class="alert alert-danger"><strong>[% lt('Error:') | html %]</strong> [% error_message | html %]</div>[% END %]
 
+                [% BLOCK job_link %]<a href="/cgi-bin/koha/admin/background_jobs.pl?op=view&amp;id=[% id | uri %]">[% lt('background job {id}', { id = id }) | html %]</a>[% END %]
+
+                [% IF enqueue_result.error %]
+                    <div class="alert alert-danger"><strong>[% lt('Import not started:') | html %]</strong> [% enqueue_result.error | html %]</div>
+                [% ELSIF enqueue_result.job_id %]
+                    [% link = PROCESS job_link id = enqueue_result.job_id %]
+                    <div class="alert alert-success">[% lt('Re-fetch of the last {days} days queued as {link}. It runs in the background and can take several minutes: the result appears under Recent runs on the tool page when it finishes.', { days = refetch_days, link = link }) | $raw %]</div>
+                [% ELSIF enqueue_result.already_running %]
+                    [% link = PROCESS job_link id = enqueue_result.already_running %]
+                    <div class="alert alert-warning">[% lt('An import is already queued or running ({link}), so no new one was started.', { link = link }) | $raw %]</div>
+                [% END %]
+
+                [% IF offer_refetch %]
+                    <form method="post" class="alert alert-info">
+                        [% INCLUDE 'csrf-token.inc' %]
+                        <input type="hidden" name="class" value="[% CLASS %]"/>
+                        <input type="hidden" name="method" value="configure"/>
+                        <input type="hidden" name="refetch" value="1"/>
+                        <input type="hidden" name="refetch_days" value="20"/>
+                        <p>[% lt('Your settings changed. Records already fetched keep the old settings until Libris changes them again. Re-fetch the last 20 days (the furthest back Libris serves) so they are staged again with the new settings?') | html %]</p>
+                        <input type="submit" class="btn btn-primary" value="[% lt('Re-fetch the last 20 days') | html %]"/>
+                    </form>
+                [% END %]
+
                 <form method="post" id="configure_form">
                     [% INCLUDE 'csrf-token.inc' %]
                     <input type="hidden" name="class" value="[% CLASS %]"/>

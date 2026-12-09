@@ -9,7 +9,7 @@ use Modern::Perl;
 use URI;
 
 use Exporter qw( import );
-our @EXPORT_OK = qw( profile_format build_uri split_payload parse_deleted_ids iso8601_utc default_url default_profile normalise_timestamp clamp_from error_detail has_records );
+our @EXPORT_OK = qw( profile_format build_uri split_payload parse_deleted_ids iso8601_utc default_url default_profile normalise_timestamp clamp_from window_start refetch_window error_detail has_records );
 
 our $DEFAULT_URL = 'https://libris.kb.se/api/marc_export/';
 
@@ -221,6 +221,49 @@ sub clamp_from {
     $from = normalise_timestamp($from);
     return ( $earliest, 1 ) if $from lt $earliest;
     return ( $from, 0 );
+}
+
+=head2 window_start
+
+    my ( $from, $clamped ) = window_start( $requested, $stored, $now_epoch );
+
+Like C<clamp_from>, but for a run that may have an explicit C<$requested>
+start (a backdated re-fetch) as well as the C<$stored> end of the last
+successful run. The earlier of the two wins, so a re-fetch of the last few
+days never leaves a gap between the last successful run and now once the
+stored marker moves forward. With neither, or with a request older than
+C<$MAX_WINDOW_DAYS>, it behaves as C<clamp_from> does.
+
+=cut
+
+sub window_start {
+    my ( $requested, $stored, $now ) = @_;
+
+    my $from = $requested || $stored;
+    if ( $requested && $stored ) {
+        my ( $r, $s ) = ( normalise_timestamp($requested), normalise_timestamp($stored) );
+        $from = $r lt $s ? $r : $s;
+    }
+    return clamp_from( $from, $now );
+}
+
+=head2 refetch_window
+
+    my ( $days, $from ) = refetch_window( $days, $now_epoch );
+
+Turns a "re-fetch the last N days" request into a whole number of days between
+1 and C<$MAX_WINDOW_DAYS> (anything else means the maximum) and the ISO 8601
+start of that window.
+
+=cut
+
+sub refetch_window {
+    my ( $days, $now ) = @_;
+
+    $days = $MAX_WINDOW_DAYS unless defined $days && $days =~ /^\s*\d+\s*$/ && $days >= 1;
+    $days = int($days);
+    $days = $MAX_WINDOW_DAYS if $days > $MAX_WINDOW_DAYS;
+    return ( $days, iso8601_utc( $now - $days * 86400 ) );
 }
 
 sub iso8601_utc {

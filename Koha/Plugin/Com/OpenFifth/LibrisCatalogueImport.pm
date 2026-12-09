@@ -48,7 +48,7 @@ use Koha::Import::Records;
 use Koha::Logger;
 
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Export
-    qw( profile_format build_uri split_payload iso8601_utc clamp_from default_url default_profile error_detail has_records );
+    qw( profile_format build_uri split_payload iso8601_utc clamp_from window_start refetch_window default_url default_profile error_detail has_records );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Migrate qw( analyse );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Preserve qw( parse_tags preserve_fields );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::ProfileSummary qw( summarise_profile describe_matcher describe_template_action );
@@ -135,9 +135,19 @@ sub configure {
         if ( $result->{error} ) {
             $template->param( error_message => $result->{error} );
         } else {
+            my $before  = $self->_settings;
+            my $changed = grep { ( $before->{$_} // '' ) ne ( $result->{settings}{$_} // '' ) } _setting_keys();
             $self->store_data( $result->{settings} );
             $template->param( success_message => $t->('Configuration saved successfully.') );
+
+            # Records already fetched keep the old settings until Libris changes
+            # them again, so offer to fetch the recent window once more.
+            $template->param( offer_refetch => 1 ) if $changed && $self->_is_configured;
         }
+    }
+
+    if ( $cgi->param('refetch') && $self->_is_configured ) {
+        $template->param( enqueue_result => $self->_enqueue_refetch( $cgi->param('refetch_days'), $t, $template ) );
     }
 
     $template->param(
@@ -325,6 +335,10 @@ sub tool {
         if ( $self->_is_configured ) {
             $template->param( enqueue_result => $self->enqueue_run( t => $t ) );
         }
+    } elsif ( $cgi->param('refetch') ) {
+        if ( $self->_is_configured ) {
+            $template->param( enqueue_result => $self->_enqueue_refetch( $cgi->param('refetch_days'), $t, $template ) );
+        }
     }
 
     my $table = $self->_log_table_name;
@@ -402,6 +416,16 @@ sub active_job {
     )->next;
 }
 
+# Queues a run that starts $days days back (1 to 20, as far as Libris serves)
+# and tells the template how far back it went.
+sub _enqueue_refetch {
+    my ( $self, $days, $t, $template ) = @_;
+
+    my ( $clean_days, $from ) = refetch_window( $days, time );
+    $template->param( refetch_days => $clean_days );
+    return $self->enqueue_run( t => $t, from => $from );
+}
+
 =head2 enqueue_run
 
 Queues a background export unless one is already pending or running.
@@ -463,7 +487,7 @@ sub run_export {
 
     my $settings = $self->_settings;
     my $until    = iso8601_utc(time);
-    my ( $from, $clamped ) = clamp_from( $args{from} || $self->retrieve_data('last_until'), time );
+    my ( $from, $clamped ) = window_start( $args{from}, $self->retrieve_data('last_until'), time );
 
     my $run = {
         started_on  => $self->_now,

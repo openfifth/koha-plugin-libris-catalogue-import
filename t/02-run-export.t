@@ -182,6 +182,28 @@ subtest 'a stale marker is clamped and reported' => sub {
     $schema->storage->txn_rollback;
 };
 
+subtest 'an explicit from reaches back but never leaves a gap' => sub {
+    plan tests => 4;
+    $schema->storage->txn_begin;
+
+    my $five = iso8601_utc( time - 5 * 86400 );
+    my $two  = iso8601_utc( time - 2 * 86400 );
+
+    my $plugin = $new_plugin->( profile => $new_profile->(), extra => { last_until => $two } );
+    my $mock   = $respond_with->( 200, '' );
+
+    my $run = $plugin->run_export( from => $five );
+    is( $run->{from}, $five, 'a re-fetch starts at the requested time, before the marker' );
+    ok( $plugin->retrieve_data('last_until') ge $run->{until}, 'marker moves to the end of the run' );
+
+    $plugin->store_data( { last_until => $five } );
+    $run = $plugin->run_export( from => $two );
+    is( $run->{from}, $five, 'a request later than the marker starts at the marker instead' );
+    is( $run->{outcome}, 'success', 'and the run succeeds' );
+
+    $schema->storage->txn_rollback;
+};
+
 subtest 'deleted_mode=delete removes records without items only' => sub {
     plan tests => 6;
     $schema->storage->txn_begin;

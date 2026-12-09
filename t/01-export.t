@@ -1,11 +1,11 @@
 use Modern::Perl;
-use Test::More tests => 38;
+use Test::More tests => 49;
 
 use FindBin;
 use lib "$FindBin::Bin/..";
 
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Export
-    qw( profile_format build_uri split_payload parse_deleted_ids iso8601_utc clamp_from default_url default_profile normalise_timestamp error_detail has_records );
+    qw( profile_format build_uri split_payload parse_deleted_ids iso8601_utc clamp_from window_start refetch_window default_url default_profile normalise_timestamp error_detail has_records );
 
 is( profile_format("name=x\nformat=ISO2709\n"), 'ISO2709', 'format read from profile' );
 is( profile_format("format = marcxml\n"),       'MARCXML', 'format is case-insensitive and tolerates spaces' );
@@ -69,3 +69,19 @@ is_deeply( [ clamp_from( $recent, $now ) ], [ $recent, 0 ], 'recent from kept as
 is_deeply( [ clamp_from( iso8601_utc( $now - 40 * 86400 ), $now ) ], [ $earliest, 1 ], 'from older than the limit is clamped' );
 is_deeply( [ clamp_from( $earliest, $now ) ], [ $earliest, 0 ], 'from exactly at the limit is not clamped' );
 is_deeply( [ clamp_from( '2001-01-01', $now ) ], [ $earliest, 1 ], 'bare date is normalised then clamped' );
+
+# A backdated re-fetch must not leave a gap before the stored marker.
+my $three_days = iso8601_utc( $now - 3 * 86400 );
+my $ten_days   = iso8601_utc( $now - 10 * 86400 );
+is_deeply( [ window_start( undef, undef, $now ) ],          [ $earliest, 0 ],  'window_start: neither given is the maximum window' );
+is_deeply( [ window_start( undef, $recent, $now ) ],        [ $recent, 0 ],   'window_start: stored marker alone behaves as clamp_from' );
+is_deeply( [ window_start( $three_days, undef, $now ) ],    [ $three_days, 0 ], 'window_start: request alone is used' );
+is_deeply( [ window_start( $three_days, $ten_days, $now ) ], [ $ten_days, 0 ], 'window_start: marker older than the request wins, so no gap' );
+is_deeply( [ window_start( $ten_days, $three_days, $now ) ], [ $ten_days, 0 ], 'window_start: request older than the marker wins (the re-fetch)' );
+is_deeply( [ window_start( iso8601_utc( $now - 40 * 86400 ), $recent, $now ) ], [ $earliest, 1 ], 'window_start: still clamped to what Libris serves' );
+
+is_deeply( [ refetch_window( 5, $now ) ],     [ 5,  iso8601_utc( $now - 5 * 86400 ) ],  'refetch_window: days kept' );
+is_deeply( [ refetch_window( 99, $now ) ],    [ 20, $earliest ], 'refetch_window: capped at 20 days' );
+is_deeply( [ refetch_window( 0, $now ) ],     [ 20, $earliest ], 'refetch_window: zero means the maximum' );
+is_deeply( [ refetch_window( 'abc', $now ) ], [ 20, $earliest ], 'refetch_window: junk means the maximum' );
+is_deeply( [ refetch_window( undef, $now ) ], [ 20, $earliest ], 'refetch_window: undef means the maximum' );
