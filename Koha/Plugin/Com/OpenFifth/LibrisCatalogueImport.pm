@@ -54,7 +54,7 @@ use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Preserve qw( parse_tags
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::ProfileSummary qw( summarise_profile describe_matcher describe_template_action );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::I18N qw( translator N__ );
 
-our $VERSION         = '0.6.0';
+our $VERSION         = '0.6.1';
 
 our $metadata = {
     name            => 'Libris Catalogue Import',
