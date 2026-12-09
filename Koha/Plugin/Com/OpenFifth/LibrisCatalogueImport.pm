@@ -54,14 +54,14 @@ use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::Preserve qw( parse_tags
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::ProfileSummary qw( summarise_profile describe_matcher describe_template_action );
 use Koha::Plugin::Com::OpenFifth::LibrisCatalogueImport::I18N qw( translator N__ );
 
-our $VERSION         = '0.5.2';
+our $VERSION         = '0.6.0';
 
 our $metadata = {
     name            => 'Libris Catalogue Import',
     namespace       => 'libris_catalogue_import',
     author          => 'Open Fifth',
     date_authored   => '2026-10-13',
-    date_updated    => '2026-12-08',
+    date_updated    => '2026-12-09',
     minimum_version => '25.11.00',
     maximum_version => '26.05.00',
     version         => $VERSION,

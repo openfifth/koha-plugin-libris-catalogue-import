@@ -12,6 +12,8 @@ along with the comparison links — do not edit the heading or the links by hand
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
 ### Added
 
 - Tool page: "Re-fetch the last N days" (1 to 20) stages records changed in that period again, for example after changing the import profile. Libris serves at most 20 days.
@@ -123,7 +125,8 @@ along with the comparison links — do not edit the heading or the links by hand
 - Deleted-record handling (`ignore`, `log`, or `delete` when the Koha record has no items), driven by the `deleted=append` ID list and matched on field 001.
 - Run history and "Run now" on the tool page; the fetch window only advances after a successful staging run.
 
-[Unreleased]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/openfifth/koha-plugin-libris-catalogue-import/compare/v0.4.0...v0.5.0
